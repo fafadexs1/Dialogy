@@ -1,8 +1,7 @@
-import { readBillingCatalog } from '@/services/billing/catalog';
-import LandingPage from '@/components/landing/landing-page';
+import Conversa, { homeQuestions } from '@/components/landing/conversa';
+import { Site } from '@/components/landing/conversa/site';
 import { StoredSeoJsonLd } from '@/components/seo/stored-json-ld';
 import {
-  HOME_FAQ_ITEMS,
   HOME_SEO_DESCRIPTION,
   HOME_SEO_KEYWORDS,
   HOME_SEO_TITLE,
@@ -21,18 +20,18 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-  const [softwareSchema] = await Promise.all([
+  const [softwareSchema, entry] = await Promise.all([
     getSoftwareApplicationSchema({
       path: '/',
       description: HOME_SEO_DESCRIPTION,
     }),
+    seoStore.getByPath('/').catch(() => undefined),
   ]);
   const breadcrumbSchema = getBreadcrumbSchema([
     { name: 'Home', path: '/' },
   ]);
-  const faqSchema = getFaqSchema(HOME_FAQ_ITEMS);
+  const faqSchema = getFaqSchema(homeQuestions);
 
-  const entry = await seoStore.getByPath('/');
   const hasStoredJsonLd = !!entry?.jsonLd;
 
   return (
@@ -45,7 +44,7 @@ export default async function Page() {
         </>
       )}
       <StoredSeoJsonLd pathname="/" />
-      <LandingPage plans={await readBillingCatalog()} />
+      <Site><Conversa /></Site>
     </>
   );
 }

@@ -323,12 +323,12 @@ const tableOfContents = [
   ['#glossario', 'Glossário'],
 ];
 
-export default function GoogleAdsWhatsappGuide({ preview = false }: { preview?: boolean }) {
+export default function GoogleAdsWhatsappGuide() {
   return (
     <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="h-fit lg:sticky lg:top-24">
         <div className="mb-8">
-          <Link href={preview ? "/previa/developer/docs" : "/developer/docs"} className="mb-6 inline-flex items-center gap-2 text-sm text-white/50 hover:text-white">
+          <Link href="/developer/docs" className="mb-6 inline-flex items-center gap-2 text-sm text-white/50 hover:text-white">
             <ArrowLeft className="h-4 w-4" />
             Documentação
           </Link>
@@ -361,14 +361,14 @@ export default function GoogleAdsWhatsappGuide({ preview = false }: { preview?: 
         </div>
       </aside>
 
-      <main id={preview ? "conteudo" : undefined} className="min-w-0 max-w-4xl">
+      <main id="conteudo" className="min-w-0 max-w-4xl">
         <header className="mb-12 border-b border-white/10 pb-10">
           <div className="mb-6 flex flex-wrap gap-2">
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-white/70">Documentação</span>
             <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">WhatsApp</span>
             <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">Conversões offline</span>
           </div>
-          <h1 className="mb-6 text-4xl font-bold leading-tight md:text-5xl">{preview ? <>Do Google Ads à venda <em>no WhatsApp.</em></> : "Rastrear do clique no Google Ads até a venda fechada no WhatsApp"}</h1>
+          <h1 className="mb-6 text-4xl font-bold leading-tight md:text-5xl">Do Google Ads à venda <em>no WhatsApp.</em></h1>
           <p className="max-w-3xl text-lg leading-8 text-white/60">
             Este guia mostra como ligar o Google Ads ao Dialogy para que cada conversa no WhatsApp saiba de qual
             anúncio veio, e para que cada venda volte ao Google com o valor real. É assim que o algoritmo para de

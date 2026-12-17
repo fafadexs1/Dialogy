@@ -19,7 +19,7 @@ export default function DeveloperNavigation() {
       {sections.map(({ slug, label, short }) => (
         <Link
           key={slug}
-          href={slug ? `/previa/developer/${slug}` : '/previa/developer'}
+          href={slug ? `/developer/${slug}` : '/developer'}
           aria-current={current === slug ? 'page' : undefined}
         >
           {short ? <><span>{label}</span><span>{short}</span></> : label}

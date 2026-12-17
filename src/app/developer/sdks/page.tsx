@@ -1,119 +1,121 @@
-import Link from "next/link";
-import { Download, ExternalLink, Terminal } from "lucide-react";
-
-import { DeveloperBrand } from '@/components/developer/developer-brand';
+import Link from 'next/link';
+import { ArrowUpRight, Package } from 'lucide-react';
+import { FaGem, FaGolang, FaJava, FaNodeJs, FaPhp, FaPython } from 'react-icons/fa6';
+import { CodeBlock } from '@/components/developer/docs/docs-ui';
+import s from '@/components/landing/conversa/developer/portal.module.css';
+import { baseUrl } from '@/components/landing/conversa/developer/catalog';
 import { StoredSeoJsonLd } from '@/components/seo/stored-json-ld';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 
-function SdkCard({ language, icon, version, installCmd }: { language: string, icon: string, version: string, installCmd: string }) {
-    return (
-        <div className="p-6 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all group">
-            <div className="flex items-start justify-between mb-6">
-                <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-2xl">
-                        {icon}
-                    </div>
-                    <div>
-                        <h3 className="text-lg font-bold text-white">{language}</h3>
-                        <p className="text-sm text-white/40">v{version}</p>
-                    </div>
-                </div>
-                <Link href="#" className="p-2 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-colors">
-                    <ExternalLink className="w-5 h-5" />
-                </Link>
-            </div>
-
-            <div className="bg-[#0f172a] rounded-lg p-3 border border-white/5 flex items-center justify-between group-hover:border-white/10 transition-colors">
-                <code className="text-sm font-mono text-blue-400">{installCmd}</code>
-                <button className="p-1.5 rounded hover:bg-white/10 text-white/40 hover:text-white transition-colors">
-                    <Download className="w-4 h-4" />
-                </button>
-            </div>
-        </div>
-    );
-}
-
 export async function generateMetadata() {
-    return buildPageMetadata({ pathname: '/developer/sdks' });
+  return buildPageMetadata({ pathname: '/developer/sdks' });
 }
 
-export default function SdksPage() {
-    return (
-        <div className="min-h-screen bg-[#030712] text-white selection:bg-blue-500/30">
-            <StoredSeoJsonLd pathname="/developer/sdks" />
-            {/* Navbar */}
-            <nav className="border-b border-white/10 bg-[#030712]/50 backdrop-blur-xl sticky top-0 z-50">
-                <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-8">
-                        <DeveloperBrand />
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Link href="/developer" className="text-sm font-medium text-white/60 hover:text-white">Voltar para Developer Hub</Link>
-                    </div>
-                </div>
-            </nav>
+const endpoint = `${baseUrl}/api/agent/templates`;
 
-            <main className="max-w-7xl mx-auto px-6 py-20">
-                <div className="text-center max-w-2xl mx-auto mb-20">
-                    <h1 className="text-4xl md:text-5xl font-bold mb-6">Bibliotecas Oficiais</h1>
-                    <p className="text-xl text-white/60">
-                        Acelere seu desenvolvimento com nossas bibliotecas oficiais. Totalmente tipadas, documentadas e prontas para produção.
-                    </p>
-                </div>
+const libraries = [
+  {
+    name: 'Node.js', Icon: FaNodeJs, client: 'fetch',
+    code: `const token = process.env.DIALOGY_AGENT_TOKEN;
+const response = await fetch(
+  '${endpoint}',
+  { headers: { Authorization: \`Bearer \${token}\` } }
+);
+console.log(await response.json());`,
+  },
+  {
+    name: 'Python', Icon: FaPython, client: 'urllib',
+    code: `import os
+from urllib.request import Request, urlopen
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-20">
-                    <SdkCard
-                        language="Node.js"
-                        icon="🟢"
-                        version="2.4.0"
-                        installCmd="npm install dialogy-node"
-                    />
-                    <SdkCard
-                        language="Python"
-                        icon="🐍"
-                        version="1.8.2"
-                        installCmd="pip install dialogy-python"
-                    />
-                    <SdkCard
-                        language="Go"
-                        icon="🔵"
-                        version="0.9.5"
-                        installCmd="go get github.com/dialogy/go"
-                    />
-                    <SdkCard
-                        language="PHP"
-                        icon="🐘"
-                        version="3.1.0"
-                        installCmd="composer require dialogy/php"
-                    />
-                    <SdkCard
-                        language="Java"
-                        icon="☕"
-                        version="4.0.1"
-                        installCmd="mvn install dialogy-java"
-                    />
-                    <SdkCard
-                        language="Ruby"
-                        icon="💎"
-                        version="2.1.0"
-                        installCmd="gem install dialogy-ruby"
-                    />
-                </div>
+token = os.environ['DIALOGY_AGENT_TOKEN']
+req = Request('${endpoint}')
+req.add_header('Authorization', f'Bearer {token}')
+with urlopen(req) as response:
+    print(response.read().decode())`,
+  },
+  {
+    name: 'Go', Icon: FaGolang, client: 'net/http',
+    code: `package main
 
-                <div className="rounded-2xl bg-gradient-to-br from-blue-900/20 to-purple-900/20 border border-white/10 p-12 text-center relative overflow-hidden">
-                    <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
-                    <div className="relative z-10">
-                        <h2 className="text-2xl font-bold mb-4">Não encontrou sua linguagem?</h2>
-                        <p className="text-white/60 mb-8 max-w-lg mx-auto">
-                            Nossa API é baseada em padrões HTTP REST, então você pode usá-la com qualquer linguagem que suporte requisições HTTP.
-                        </p>
-                        <Link href="/developer/api" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white text-black font-semibold hover:bg-white/90 transition-colors">
-                            <Terminal className="w-4 h-4" />
-                            Ver Referência da API REST
-                        </Link>
-                    </div>
-                </div>
-            </main>
+import ("io"; "net/http"; "os")
+
+func main() {
+  url := "${endpoint}"
+  req, err := http.NewRequest("GET", url, nil)
+  if err != nil { panic(err) }
+  token := os.Getenv("DIALOGY_AGENT_TOKEN")
+  req.Header.Set("Authorization", "Bearer " + token)
+  res, err := http.DefaultClient.Do(req)
+  if err != nil { panic(err) }
+  defer res.Body.Close()
+  io.Copy(os.Stdout, res.Body)
+}`,
+  },
+  {
+    name: 'PHP', Icon: FaPhp, client: 'cURL',
+    code: `<?php
+$token = getenv('DIALOGY_AGENT_TOKEN');
+$ch = curl_init('${endpoint}');
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Authorization: Bearer $token"
+]);
+curl_exec($ch);
+curl_close($ch);`,
+  },
+  {
+    name: 'Java', Icon: FaJava, client: 'HttpClient',
+    code: `import java.net.URI;
+import java.net.http.*;
+
+class Dialogy {
+  public static void main(String[] args) throws Exception {
+    var token = System.getenv("DIALOGY_AGENT_TOKEN");
+    var uri = URI.create("${endpoint}");
+    var req = HttpRequest.newBuilder(uri)
+        .header("Authorization", "Bearer " + token)
+        .GET().build();
+    var response = HttpClient.newHttpClient().send(
+        req, HttpResponse.BodyHandlers.ofString());
+    System.out.println(response.body());
+  }
+}`,
+  },
+  {
+    name: 'Ruby', Icon: FaGem, client: 'Net::HTTP',
+    code: `require 'net/http'
+
+token = ENV.fetch('DIALOGY_AGENT_TOKEN')
+uri = URI('${endpoint}')
+headers = { 'Authorization' => "Bearer #{token}" }
+puts Net::HTTP.get(uri, headers)`,
+  },
+];
+
+export default function Sdks() {
+  return (
+    <main id="conteudo">
+      <StoredSeoJsonLd pathname="/developer/sdks" />
+      <div className={s.center}>
+        <p className={s.tag}><Package size={16} /> SDKs e bibliotecas</p>
+        <h1>Integre na sua <em>linguagem.</em></h1>
+        <p className={s.lead}>Defina DIALOGY_AGENT_TOKEN no ambiente do servidor e use um dos exemplos para listar os templates do WhatsApp.</p>
+      </div>
+      <div className={s.libraries}>
+        {libraries.map(({ name, Icon, client, code }) => (
+          <section key={name}>
+            <h2><Icon size={28} /> {name} <small>{client}</small></h2>
+            <CodeBlock code={code} label={name} />
+          </section>
+        ))}
+      </div>
+      <section className={s.banner}>
+        <div>
+          <h2>Usa outra <em>linguagem?</em></h2>
+          <p>Qualquer cliente HTTP pode se conectar à API REST da Dialogy.</p>
         </div>
-    );
+        <Link className={s.button} href="/developer/api">Consultar a API <ArrowUpRight size={18} /></Link>
+      </section>
+    </main>
+  );
 }

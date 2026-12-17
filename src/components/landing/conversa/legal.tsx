@@ -40,7 +40,7 @@ export function LegalPage({ document }: { document: keyof typeof legal }) {
               {items && <ul>{items.map(item => <li key={item}>{item}</li>)}</ul>}
             </section>
           ))}
-          <Link className={s.textLink} href={privacy ? '/previa/terms' : '/previa/privacy'}>
+          <Link className={s.textLink} href={privacy ? '/terms' : '/privacy'}>
             {privacy ? 'Termos de uso' : 'Política de privacidade'} <ArrowUpRight size={17} />
           </Link>
         </article>

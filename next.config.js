@@ -26,6 +26,8 @@ const nextConfig = {
   allowedDevOrigins: ['192.145.213.2'],
   serverExternalPackages: ['genkit', '@genkit-ai/core', 'handlebars'],
   experimental: {
+    // Keep Docker builds within the memory budget during static generation.
+    ...(process.env.NEXT_BUILD_TYPECHECK_CONFIG === 'tsconfig.build.json' && { cpus: 4 }),
     lockDistDir: false,
     serverActions: {
       bodySizeLimit: '10mb',

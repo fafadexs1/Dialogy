@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { DocArticleRenderer, DocsNavbar, EndpointCard, MethodBadge, OPEN_ENDPOINT_EVENT } from './docs-ui';
+import { DocArticleRenderer, EndpointCard, MethodBadge, OPEN_ENDPOINT_EVENT } from './docs-ui';
 import type { ApiCategoryDoc, DeveloperDocArticle, DeveloperDocsPayload, HttpMethod } from './types';
 
 const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' ');
@@ -180,8 +180,8 @@ function SearchPalette({ open, onClose, items }: { open: boolean; onClose: () =>
   );
 }
 
-export default function DocsPortalClient({ baseUrl, categories, articles, preview = false }: DeveloperDocsPayload & { preview?: boolean }) {
-  const portal = preview ? '/previa/developer' : '/developer';
+export default function DocsPortalClient({ baseUrl, categories, articles }: DeveloperDocsPayload) {
+  const portal = '/developer';
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeId, setActiveId] = useState<string>('introducao');
 
@@ -267,15 +267,7 @@ export default function DocsPortalClient({ baseUrl, categories, articles, previe
   const activeCategory = categories.find((c) => c.id === activeId || c.endpoints.some((e) => e.id === activeId));
 
   return (
-    <div className={preview ? undefined : 'relative min-h-screen bg-[#05070b] text-white selection:bg-emerald-400/30'}>
-      {/* Ambient background */}
-      {!preview && <div className="pointer-events-none absolute inset-x-0 top-0 h-[720px] overflow-hidden">
-        <div className="absolute -top-64 left-1/2 h-[640px] w-[1100px] -translate-x-1/2 rounded-full bg-emerald-500/[0.12] blur-[140px]" />
-        <div className="absolute -right-40 top-20 h-[420px] w-[520px] rounded-full bg-sky-500/[0.08] blur-[120px]" />
-        <div className="absolute inset-0 opacity-[0.35] [background-image:linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]" />
-      </div>}
-
-      {!preview && <DocsNavbar active="docs" onSearch={openPalette} />}
+    <div>
       <SearchPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={paletteItems} />
 
       <div className="relative mx-auto grid max-w-[1440px] gap-10 px-4 pb-24 pt-10 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_200px]">
@@ -332,12 +324,10 @@ export default function DocsPortalClient({ baseUrl, categories, articles, previe
         </aside>
 
         {/* Content */}
-        <main id={preview ? 'conteudo' : undefined} className="min-w-0">
-          {preview && (
-            <button type="button" onClick={openPalette} className="mb-6 flex w-full items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm lg:hidden">
-              <Search size={17} /> Buscar na documentação
-            </button>
-          )}
+        <main id="conteudo" className="min-w-0">
+          <button type="button" onClick={openPalette} className="mb-6 flex w-full items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm lg:hidden">
+            <Search size={17} /> Buscar na documentação
+          </button>
           {/* Hero */}
           <section id={intro?.slug || 'introducao'} className="scroll-mt-28">
             <div className="grid items-center gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
@@ -346,10 +336,7 @@ export default function DocsPortalClient({ baseUrl, categories, articles, previe
                   <Sparkles className="h-3.5 w-3.5" />Plataforma & API · documentação oficial
                 </span>
                 <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl 2xl:text-[56px]">
-                  {preview ? <>Integre a <em>Dialogy.</em></> : (
-                    <>Construa em cima do{' '}
-                    <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Dialogy</span></>
-                  )}
+                  Integre a <em>Dialogy.</em>
                 </h1>
                 {intro?.summary && <p className="mt-5 max-w-2xl text-lg leading-8 text-white/60">{intro.summary}</p>}
                 <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -465,25 +452,16 @@ export default function DocsPortalClient({ baseUrl, categories, articles, previe
               <div className="relative flex flex-wrap items-center justify-between gap-6">
                 <div className="max-w-xl">
                   <h2 className="text-2xl font-semibold tracking-tight">Pronto para integrar?</h2>
-                  <p className="mt-2 text-white/60">Teste os endpoints na referência interativa ou comece com um SDK pronto para sua linguagem.</p>
+                  <p className="mt-2 text-white/60">Consulte a referência da API ou copie um exemplo na linguagem do seu projeto.</p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <Link href={`${portal}/api`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#05070b] transition-colors hover:bg-white/90">Abrir referência<ArrowRight className="h-4 w-4" /></Link>
-                  <Link href={`${portal}/sdks`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10">Ver SDKs</Link>
+                  <Link href={`${portal}/sdks`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10">Ver exemplos</Link>
                 </div>
               </div>
             </section>
 
-            {preview ? (
-              <Link href="/support" className="inline-flex items-center gap-2 font-semibold">Falar com o suporte <ArrowUpRight size={18} /></Link>
-            ) : <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.07] pt-8 text-sm text-white/40">
-              <p>© {new Date().getFullYear()} Dialogy · Documentação para desenvolvedores</p>
-              <div className="flex gap-5">
-                <Link href="/developer" className="hover:text-white">Developer Hub</Link>
-                <Link href="/developer/community" className="hover:text-white">Comunidade</Link>
-                <Link href="/support" className="hover:text-white">Suporte</Link>
-              </div>
-            </footer>}
+            <Link href="/support" className="inline-flex items-center gap-2 font-semibold">Falar com o suporte <ArrowUpRight size={18} /></Link>
           </div>
         </main>
 

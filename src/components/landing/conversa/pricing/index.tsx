@@ -10,7 +10,7 @@ import { Footer, Header, Landscape, Questions, sales } from '../site';
 import common from '../conversa.module.css';
 import s from './pricing.module.css';
 
-const questions = [
+export const pricingFaqs = [
   {
     question: 'Como escolho o plano ideal?',
     answer: 'Confira quantas conversas sua equipe atende por mês. Depois, compare os canais que você quer conectar e veja se precisa de agentes de IA, funil de vendas ou integração via API.',
@@ -123,7 +123,7 @@ function Offer({ plan }: { plan: OfferedPlan }) {
         <span>R$</span> {plan.price.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(plan.price) ? 0 : 2 })}
         <small>/mês</small>
       </p>
-      <Link className={common.button} href={`/previa/register?next=${encodeURIComponent(next)}`}
+      <Link className={common.button} href={`/register?next=${encodeURIComponent(next)}`}
         aria-label={`Testar ${label(plan)} grátis por ${plan.trialDays} dias`}>
         Testar grátis por {plan.trialDays} dias <ArrowUpRight size={18} aria-hidden="true" />
       </Link>
@@ -136,7 +136,8 @@ function Offer({ plan }: { plan: OfferedPlan }) {
   );
 }
 
-export default function Pricing({ plans, demo = false }: { plans: OfferedPlan[]; demo?: boolean }) {
+export default function Pricing({ plans: catalog }: { plans: OfferedPlan[] | null }) {
+  const plans = catalog ?? [];
   const offers = plans.filter(plan => plan.id !== 'enterprise');
   const enterprise = plans.find(plan => plan.id === 'enterprise');
 
@@ -159,12 +160,13 @@ export default function Pricing({ plans, demo = false }: { plans: OfferedPlan[];
             {offers.length > 0 && (
               <div className={s.offers}>{offers.map(plan => <Offer key={plan.id} plan={plan} />)}</div>
             )}
-            {demo && <p className={s.note}>Prévia com os valores de referência de 17/12/2026.</p>}
             {(enterprise || !plans.length) && (
               <div className={s.custom}>
                 <div>
                   <h2>{enterprise?.label ?? 'Vamos conversar?'} {enterprise && <em>Sob consulta</em>}</h2>
-                  <p>{enterprise?.description ?? 'Nenhum plano disponível para contratação online no momento.'}</p>
+                  <p>{catalog === null
+                    ? 'Não foi possível consultar os planos agora. Tente novamente em instantes ou fale com a equipe de vendas.'
+                    : enterprise?.description ?? 'Nenhum plano disponível para contratação online no momento.'}</p>
                 </div>
                 <a className={common.button} href={sales} target="_blank" rel="noopener noreferrer">
                   <FaWhatsapp size={20} aria-hidden="true" /> Falar com vendas
@@ -187,7 +189,7 @@ export default function Pricing({ plans, demo = false }: { plans: OfferedPlan[];
             )}
           </section>
           {plans.length > 0 && <Comparison plans={plans} />}
-          <Questions questions={questions} />
+          <Questions questions={pricingFaqs} />
         </div>
       </main>
       <Footer />

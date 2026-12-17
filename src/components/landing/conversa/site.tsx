@@ -26,7 +26,7 @@ export const sales = 'https://wa.me/551151994714';
 
 export function Site({ children }: { children: ReactNode }) {
   return (
-    <div id="inicio" className={`${s.page} ${sans.variable} ${serif.variable}`} lang="pt-BR">
+    <div id="inicio" data-dialogy-site="conversa" className={`${s.page} ${sans.variable} ${serif.variable}`} lang="pt-BR">
       {children}
     </div>
   );
@@ -34,19 +34,19 @@ export function Site({ children }: { children: ReactNode }) {
 
 function Brand() {
   return (
-    <Link className={s.logo} href="/previa" aria-label="Dialogy, página inicial">
+    <Link className={s.logo} href="/" aria-label="Dialogy, página inicial">
       <Image src="/logo-dark.png" alt="Dialogy" width={1200} height={324} unoptimized />
     </Link>
   );
 }
 
 export function Header({ home = false }: { home?: boolean }) {
-  const root = home ? '' : '/previa';
+  const root = home ? '' : '/';
   const links = [
     { href: root + '#plataforma', label: 'Plataforma' },
-    { href: '/previa/ia', label: 'Agentes de IA' },
-    { href: '/previa/pricing', label: 'Planos' },
-    { href: '/previa/about', label: 'Sobre' },
+    { href: '/ia', label: 'Agentes de IA' },
+    { href: '/pricing', label: 'Planos' },
+    { href: '/about', label: 'Sobre' },
     { href: root + '#faq', label: 'Dúvidas' },
   ];
   return (
@@ -59,8 +59,8 @@ export function Header({ home = false }: { home?: boolean }) {
         ))}
       </nav>
       <div className={s.access}>
-        <Link className={s.login} href="/previa/login">Entrar</Link>
-        <Link href="/previa/register" className={s.button}>
+        <Link className={s.login} href="/login">Entrar</Link>
+        <Link href="/register" className={s.button}>
           Começar grátis <ArrowUpRight size={18} />
         </Link>
         <MobileMenu links={links} />
@@ -107,16 +107,16 @@ export function Questions({ questions }: { questions: { question: string; answer
 
 const sections = [
   { title: 'Produto', links: [
-    ['Plataforma', '/previa#plataforma'], ['Agentes de IA', '/previa/ia'],
-    ['Planos', '/previa/pricing'], ['Dúvidas', '/previa#faq'],
+    ['Plataforma', '/#plataforma'], ['Agentes de IA', '/ia'],
+    ['Planos', '/pricing'], ['Dúvidas', '/#faq'],
   ] },
   { title: 'Dialogy', links: [
-    ['Sobre a Dialogy', '/previa/about'], ['Quem somos', '/previa/creators'],
-    ['Entrar', '/previa/login'], ['Criar conta', '/previa/register'],
+    ['Sobre a Dialogy', '/about'], ['Quem somos', '/creators'],
+    ['Entrar', '/login'], ['Criar conta', '/register'],
   ] },
   { title: 'Desenvolvedores', links: [
-    ['Portal do desenvolvedor', '/previa/developer'], ['Documentação', '/previa/developer/docs'],
-    ['API', '/previa/developer/api'], ['Comunidade', '/previa/developer/community'],
+    ['Portal do desenvolvedor', '/developer'], ['Documentação', '/developer/docs'],
+    ['API', '/developer/api'], ['Comunidade', '/developer/community'],
   ] },
 ];
 
@@ -139,8 +139,8 @@ export function Footer() {
       </div>
       <div className={s.footerEnd}>
         <span>© {new Date().getFullYear()} Dialogy</span>
-        <Link href="/previa/privacy">Privacidade</Link>
-        <Link href="/previa/terms">Termos de uso</Link>
+        <Link href="/privacy">Privacidade</Link>
+        <Link href="/terms">Termos de uso</Link>
         <a href="#inicio" className={s.up} aria-label="Voltar ao início"><ArrowUp size={20} /></a>
       </div>
     </footer>

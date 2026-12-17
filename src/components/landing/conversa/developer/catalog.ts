@@ -1,20 +1,18 @@
 import { SEED_ARTICLES, SEED_CATEGORIES } from '@/content/developer-docs';
 import type { DeveloperDocsPayload } from '@/components/developer/docs/types';
 
-// Use the site's bundled documentation for the preview, without connecting to Postgres.
-const baseUrl = 'https://dialogy.klyraai.com.br';
-const articles = SEED_ARTICLES.map(({ slug, ...article }) => ({
-  ...article, id: slug, slug,
-  content: article.content.map(block => block.type === 'guide_links' ? {
-    ...block,
-    items: block.items.map(item => ({
-      ...item,
-      href: item.href.startsWith('/developer/') ? '/previa' + item.href : item.href,
-    })),
-  } : block),
-}));
+export const baseUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  'https://dialogy.klyraai.com.br'
+).replace(/\/+$/, '');
 
-const data: DeveloperDocsPayload = { baseUrl, categories: SEED_CATEGORIES, articles };
+const data: DeveloperDocsPayload = {
+  baseUrl,
+  categories: SEED_CATEGORIES,
+  articles: SEED_ARTICLES.map(article => ({ ...article, id: article.slug })),
+};
+
 export const catalog: DeveloperDocsPayload = JSON.parse(
   JSON.stringify(data).replaceAll('{{BASE_URL}}', baseUrl)
 );

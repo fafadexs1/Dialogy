@@ -1,13 +1,13 @@
 import { Scale, Clock, Users, CheckCircle2 } from 'lucide-react';
 
-export default function LoadBalancingGuide({ preview = false }: { preview?: boolean }) {
+export default function LoadBalancingGuide() {
   return (
-    <main id={preview ? "conteudo" : undefined} className="max-w-4xl mx-auto px-6 py-12">
+    <main id="conteudo" className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-medium mb-6">
                 <Scale className="w-3 h-3" /> Core Features
             </div>
-            <h1 className="text-4xl font-bold mb-6">{preview ? <>Distribuição de <em>atendimentos.</em></> : "Sistema de Balanceamento de Carga"}</h1>
+            <h1 className="text-4xl font-bold mb-6">Distribuição de <em>atendimentos.</em></h1>
             <p className="text-xl text-white/60 leading-relaxed">
                 Entenda como o Dialogy distribui automaticamente os atendimentos entre sua equipe para garantir eficiência e justiça na distribuição de trabalho.
             </p>

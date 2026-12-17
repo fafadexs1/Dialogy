@@ -1,4 +1,4 @@
-/* Scope the shared developer components' dark-theme utilities to this preview. */
+/* Scope the shared developer components' dark-theme utilities to the portal. */
 .reference {
   --title: var(--ink);
   --copy: #35443d;

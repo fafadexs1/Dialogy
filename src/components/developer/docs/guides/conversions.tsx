@@ -54,12 +54,12 @@ const dataManagerMapping = [
   { source: 'contact_email', google: 'E-mail (Enhanced Conversions)', type: 'Texto normal / Minúsculas' },
 ];
 
-export default function ConversionsGuide({ preview = false }: { preview?: boolean }) {
+export default function ConversionsGuide() {
   return (
-    <main id={preview ? "conteudo" : undefined} className="mx-auto max-w-6xl px-6 py-12">
+    <main id="conteudo" className="mx-auto max-w-6xl px-6 py-12">
       {/* Breadcrumb */}
       <div className="mb-8 flex items-center gap-2 text-sm text-white/50">
-        <Link href={preview ? "/previa/developer/docs" : "/developer/docs"} className="hover:text-white">Docs</Link>
+        <Link href="/developer/docs" className="hover:text-white">Docs</Link>
         <span>/</span>
         <span className="text-white">Tutorial de Conversões Offline</span>
       </div>
@@ -70,7 +70,7 @@ export default function ConversionsGuide({ preview = false }: { preview?: boolea
           <Sparkles className="h-3.5 w-3.5" />
           Guia Prático Passo a Passo
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white mb-6">{preview ? <>Conversões <em>offline.</em></> : "Como Registrar e Atribuir Conversões Offline no Dialogy"}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white mb-6">Conversões <em>offline.</em></h1>
         <p className="max-w-3xl text-lg text-white/70 leading-relaxed mb-8">
           Aprenda a fechar o ciclo completo: do clique no anúncio do Google Ads à conversa no WhatsApp,
           avanço no CRM e devolução do valor real da venda para otimização do algoritmo de <strong>Smart Bidding</strong>.

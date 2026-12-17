@@ -6,7 +6,7 @@ function sanitizeIdSegment(value: string) {
 }
 
 export async function StoredSeoJsonLd({ pathname }: { pathname: string }) {
-    const entry = await seoStore.getByPath(pathname);
+    const entry = await seoStore.getByPath(pathname).catch(() => undefined);
     const raw = entry?.jsonLd?.trim();
 
     if (!raw) {

@@ -50,7 +50,7 @@ const resources = [
   },
 ];
 
-const questions = [
+export const homeQuestions = [
   {
     question: 'Posso usar o WhatsApp da minha empresa?',
     answer: 'Sim. Você pode conectar seu número por QR Code ou pela API oficial da Meta, conforme o plano. Sua equipe atende pela mesma caixa de entrada e acompanha o histórico de cada cliente.',
@@ -93,7 +93,7 @@ function Hero() {
       <div className={s.heroContent}>
         <Header home />
         <div className={`${s.pitch} ${s.container}`} id="conteudo">
-          <Link className={s.badge} href="/previa/ia">
+          <Link className={s.badge} href="/ia">
             <Sparkles size={16} aria-hidden="true" />
             Atendimento com IA
           </Link>
@@ -103,7 +103,7 @@ function Hero() {
             A IA responde na hora e sua equipe entra para fechar a venda.
           </p>
           <div className={s.actions}>
-            <Link href="/previa/register" className={s.button}>
+            <Link href="/register" className={s.button}>
               Testar grátis por {DEFAULT_TRIAL_DAYS} dias <ArrowUpRight size={20} />
             </Link>
             <a className={s.watch} href="#plataforma">
@@ -144,7 +144,7 @@ export default function Conversa() {
               <h2>Seu time inteiro<br /><em>na conversa.</em></h2>
               <p>Inclua quantas pessoas quiser. Escolha seu plano pelo volume de conversas e pelos recursos que sua equipe usa.</p>
               <div className={s.actions}>
-                <Link href="/previa/pricing" className={s.button}>
+                <Link href="/pricing" className={s.button}>
                   Ver planos <ArrowUpRight size={18} />
                 </Link>
                 <a className={s.textLink} href={sales} target="_blank" rel="noopener noreferrer">
@@ -153,7 +153,7 @@ export default function Conversa() {
               </div>
             </div>
           </section>
-          <Questions questions={questions} />
+          <Questions questions={homeQuestions} />
         </div>
       </main>
       <Footer />

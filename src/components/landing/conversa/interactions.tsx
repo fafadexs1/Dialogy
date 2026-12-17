@@ -40,7 +40,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
         {open ? <X /> : <Menu />}
       </button>
       <nav aria-label="Principal" id="navegacao" hidden={!open}>
-        {[...links, { href: '/previa/login', label: 'Entrar na minha conta' }].map(({ href, label }) => (
+        {[...links, { href: '/login', label: 'Entrar na minha conta' }].map(({ href, label }) => (
           <Link href={href} key={href} onClick={() => setOpen(false)}>
             {label} <ArrowUpRight size={16} />
           </Link>

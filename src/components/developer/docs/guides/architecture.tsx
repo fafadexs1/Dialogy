@@ -1,13 +1,13 @@
 import { Layers, Database, Zap, Globe, Cpu, Lock } from 'lucide-react';
 
-export default function ArchitectureGuide({ preview = false }: { preview?: boolean }) {
+export default function ArchitectureGuide() {
   return (
-    <main id={preview ? "conteudo" : undefined} className="max-w-4xl mx-auto px-6 py-12">
+    <main id="conteudo" className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-medium mb-6">
                 <Layers className="w-3 h-3" /> Deep Dive
             </div>
-            <h1 className="text-4xl font-bold mb-6">{preview ? <>Arquitetura da <em>plataforma.</em></> : "Arquitetura da Plataforma"}</h1>
+            <h1 className="text-4xl font-bold mb-6">Arquitetura da <em>plataforma.</em></h1>
             <p className="text-xl text-white/60 leading-relaxed">
                 Uma visão técnica de como o Dialogy processa milhões de mensagens com baixa latência, segurança e escalabilidade.
             </p>
