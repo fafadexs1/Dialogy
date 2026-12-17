@@ -1,0 +1,23 @@
+.top { background: linear-gradient(#d9efff, #c4e4ff); }
+.top > div { padding-block: clamp(36px, 4vw, 72px) clamp(52px, 6vw, 100px); }
+.top h1 { font-size: clamp(54px, 6.7vw, 105px); margin-top: .3em; }
+.paper { display: grid; grid-template-columns: 28% 62%; gap: 8%; padding-block: clamp(52px, 6vw, 92px); }
+.paper nav { position: sticky; top: 38px; max-width: 320px; }
+.paper nav a { display: flex; align-items: baseline; gap: 15px; border-top: 1px solid var(--line); padding-block: 13px; font-size: 15px; font-weight: 550; }
+.paper nav a:hover, .paper nav a span { color: #3b6622; }
+.paper nav a span { font-size: 13px; }
+.paper article { font-size: clamp(17px, 1.25vw, 20px); line-height: 1.65; color: var(--text); max-width: 70ch; }
+.paper article > p { font-size: 1.2em; color: var(--ink); line-height: 1.45; }
+.paper article > a { margin-top: 2.5em; border-bottom: 1px solid; }
+.paper article h2 { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.14; letter-spacing: -.045em; margin-bottom: .55em; color: var(--ink); }
+.paper section { scroll-margin-top: 45px; margin-top: 2.5em; }
+.paper ul { list-style: disc; padding-left: 1.25em; margin-top: 1em; }
+.paper li { margin-top: .45em; padding-left: .35em; }
+.paper li::marker { color: #5c9227; }
+@media (max-width: 760px) {
+  .top h1 { font-size: clamp(43px, 12vw, 70px); }
+  .paper { display: block; padding-block: 36px 60px; }
+  .paper nav { max-width: none; margin-bottom: 30px; }
+  .paper nav a { font-size: 14px; padding-block: 9px; }
+  .paper article { font-size: 16px; }
+}

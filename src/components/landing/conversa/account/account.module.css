@@ -1,0 +1,172 @@
+.shell {
+  --gutter: clamp(32px, 4vw, 68px);
+  display: grid;
+  grid-template-columns: minmax(0, 49fr) minmax(0, 51fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  min-height: max(100svh, min(42vw, 720px), 656px);
+  max-width: 1760px;
+  margin-inline: auto;
+  padding: 20px 20px 20px 0;
+  color-scheme: light;
+}
+
+.header, .footer {
+  margin-inline: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header { padding: 15px 0; }
+.header img { width: clamp(122px, 10.2vw, 155px); height: auto; }
+.back, .alternate a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.back { font-size: 14px; }
+.footer { color: #526459; font-size: 13px; padding: 20px 0; }
+.footer span { margin-right: auto; }
+.shell a:hover { color: #29632c; }
+
+.panel {
+  justify-self: center;
+  width: min(422px, calc(100% - var(--gutter) * 2));
+  padding-block: clamp(32px, 5vh, 58px);
+}
+.panel h1 { font-size: clamp(42px, 4vw, 58px); }
+.description { color: var(--text); margin: 15px 0 30px; font-size: 17px; }
+.alternate { margin-top: 28px; font-size: 15px; text-align: center; color: var(--text); }
+.alternate a { color: var(--ink); vertical-align: bottom; gap: 2px; }
+.alternate a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Reuse the account forms, including error states and password controls. */
+.panel form label { margin-inline-start: 0; font-size: 14px; font-weight: 560; color: var(--ink); }
+.panel input:not([type=checkbox], [type=hidden]) {
+  height: 50px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #cdd8d0;
+  border-radius: 15px;
+  font-size: 16px;
+}
+.panel input::placeholder { color: #78827e; }
+.panel input:focus-visible {
+  outline: 2px solid #22673b;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.panel input[type=checkbox] { accent-color: #22673b; }
+.panel form label span, .panel form label[for=terms] { font-size: 13px; color: var(--text); }
+.panel button[aria-pressed], .panel form label + div svg { color: #5d6f66; }
+.panel form a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 550;
+}
+.panel form button:where([type=submit], [type=button]:not([aria-pressed], [role=checkbox])) {
+  height: 52px;
+  border-radius: 100px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: none;
+  color: var(--ink);
+  background: #f1f5ee;
+}
+.panel form button[type=submit] {
+  background: var(--ink);
+  color: white;
+}
+.panel form button[type=submit]:not(:disabled):hover {
+  color: var(--ink);
+  background: var(--lime);
+  transform: translateY(-2px);
+}
+.panel form button[type=submit] > span { font-weight: inherit; }
+.panel form button:disabled { opacity: .6; cursor: not-allowed; }
+.panel form [role=alert] { color: #84241e; background: #fff2ef; border-color: #ffd8cf; }
+.panel form [role=alert] > svg { color: inherit; }
+.panel form [data-success] {
+  background: #edffe4;
+  color: #215331;
+  border-color: #c4e7ae;
+}
+.panel ol[aria-label] { border-radius: 99px; border-color: transparent; background: #eef6fd; }
+.panel ol[aria-label] li span { font-size: 13px; color: #56665f; }
+.panel ol[aria-label] li > div:first-child { font-size: 12px; color: var(--ink); }
+.panel ol[aria-label] li[aria-current] span { color: var(--ink); font-weight: 650; }
+.panel ol[aria-label] li[aria-current] > div:first-child { background: var(--lime); border-color: transparent; }
+
+.sky {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  align-self: stretch;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  border-radius: 34px;
+  background: linear-gradient(#e0f2ff, #b9deff 45%, #b4dcff);
+  text-align: center;
+}
+.sky p {
+  position: absolute;
+  top: 18%;
+  transform: translateY(-50%);
+  width: 100%;
+  font-size: min(10.7cqw, 10.2cqh);
+  font-weight: 620;
+  line-height: .95;
+  letter-spacing: -.065em;
+}
+.sky .landscape { right: 0; width: min(184%, 146cqh); }
+
+@media (max-width: 920px) {
+  .shell {
+    --gutter: max(20px, 5vw);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(46.6vw, 175px) 1fr auto;
+    padding: 0;
+    min-height: 100svh;
+  }
+  .header, .sky { grid-row: 1; grid-column: 1; }
+  .sky {
+    position: relative;
+    border-radius: 0 0 28px 28px;
+    background: linear-gradient(#d5eeff, #b9dfff 28%, #e8edf4 88%, #fff5ea);
+  }
+  .sky .landscape {
+    width: min(100%, 376px);
+    mask-image: linear-gradient(90deg, transparent, black 18%);
+  }
+  .header { z-index: 1; }
+  .back, .sky p { display: none; }
+  .footer { margin-inline: auto; width: min(422px, calc(100% - var(--gutter) * 2)); gap: 12px; }
+  .panel { padding-block: 36px; }
+  .description { font-size: 16px; margin: 13px 0 24px; }
+  .alternate { margin-top: 22px; }
+}
+
+@media (max-width: 376px) {
+  .sky .landscape { mask-image: none; }
+}
+
+@media (min-width: 370px) and (max-width: 639px) {
+  .panel form div:has(> div > input[name=lastname]) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+
+@media (max-width: 430px) {
+  .header img { width: 31vw; }
+  .panel h1 { font-size: 11vw; }
+  .panel ol[aria-label] { padding: 9px; }
+  .panel ol[aria-label] li > div[aria-hidden] { display: none; }
+  .panel ol[aria-label] li { gap: 6px; }
+  .panel form button:where([type=submit], [type=button]:not([aria-pressed], [role=checkbox])) {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+  .footer { font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+  .panel form label span, .panel form a, .panel ol[aria-label] li span { font-size: 12px; }
+  .footer { font-size: 11px; gap: 7px; }
+}

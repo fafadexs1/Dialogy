@@ -27,7 +27,7 @@ function LoginButton() {
   );
 }
 
-export function LoginForm({ redirectTo }: { redirectTo?: string }) {
+export function LoginForm({ redirectTo, forgotHref = '/forgot-password' }: { redirectTo?: string; forgotHref?: string }) {
   const { t } = useI18n();
   const [state, formAction] = useActionState(login as any, { success: false, message: '' });
   const [email, setEmail] = useState('');
@@ -123,7 +123,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           />
           <span className="text-[13px] leading-none text-slate-500 transition-colors group-hover:text-slate-700">{t("Lembrar de mim")}</span>
         </label>
-        <Link href="/forgot-password" className="text-[13px] font-medium text-slate-600 transition-colors hover:text-slate-950">
+        <Link href={forgotHref} className="text-[13px] font-medium text-slate-600 transition-colors hover:text-slate-950">
           {t("Esqueceu a senha?")}
         </Link>
       </div>

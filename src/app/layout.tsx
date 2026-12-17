@@ -9,7 +9,14 @@ import { JsonLd, getOrganizationSchema, getWebSiteSchema } from '@/lib/seo/schem
 import { PwaInstallPrompt } from '@/components/pwa/install-prompt';
 import { ServiceWorkerRegistration } from '@/components/pwa/service-worker-registration';
 
+// The local design preview can run without the production SEO database.
+const previewOnly = process.env.NODE_ENV === 'development' && process.env.DIALOGY_PREVIEW === '1';
+
 export async function generateMetadata(): Promise<Metadata> {
+  if (previewOnly) return {
+    title: { default: 'Dialogy', template: '%s | Dialogy' },
+    robots: { index: false, follow: false },
+  };
   return buildRootMetadata();
 }
 
@@ -26,13 +33,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getServerLocale();
-  const [organizationSchema, websiteSchema] = await Promise.all([
+  const [organizationSchema, websiteSchema] = previewOnly ? [] : await Promise.all([
     getOrganizationSchema(),
     getWebSiteSchema(),
   ]);
 
   return (
-    <html lang={locale} className="h-full" suppressHydrationWarning>
+    <html lang={locale} className="h-full" data-scroll-behavior={previewOnly ? 'smooth' : undefined} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -42,8 +49,8 @@ export default async function RootLayout({
       <body className="h-full font-body antialiased" suppressHydrationWarning>
         <ServiceWorkerRegistration />
         <PwaInstallPrompt />
-        <JsonLd id="dialogy-organization-schema" data={organizationSchema} />
-        <JsonLd id="dialogy-website-schema" data={websiteSchema} />
+        {organizationSchema && <JsonLd id="dialogy-organization-schema" data={organizationSchema} />}
+        {websiteSchema && <JsonLd id="dialogy-website-schema" data={websiteSchema} />}
         <I18nProvider initialLocale={locale}>
           {children}
         </I18nProvider>

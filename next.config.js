@@ -17,6 +17,7 @@ function buildAllowedImagePatterns() {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(process.env.DIALOGY_PREVIEW === '1' && { devIndicators: false }),
   compress: false,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   output: 'standalone',

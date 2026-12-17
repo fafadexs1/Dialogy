@@ -1,0 +1,87 @@
+.sky {
+  background: linear-gradient(#d9efff, #b9dfff 50%);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.intro { padding-block: clamp(42px, 5vw, 110px) clamp(96px, 10vw, 225px); }
+.intro h1, .teamIntro h1 { font-size: clamp(60px, 7.1vw, 120px); line-height: .95; margin-block: .24em; }
+.intro p, .story p { font-size: clamp(17px, 1.42vw, 21px); text-wrap: pretty; line-height: 1.55; color: var(--text); }
+.intro p { max-width: min(38vw, 500px); }
+.intro > a, .people a { margin-top: 30px; width: fit-content; }
+.story, .people { display: grid; grid-template-columns: 44% 51%; justify-content: space-between; }
+.story { margin-block: clamp(74px, 8vw, 126px); }
+.story p + p { margin-top: 1em; }
+.story a { white-space: nowrap; }
+.story > div > div { flex-wrap: wrap; gap: 20px; }
+.people {
+  padding: 6% 8%;
+  grid-template-columns: 57% 37%;
+  align-items: center;
+  border-radius: 36px;
+  background: #eff8d7;
+  margin-bottom: clamp(70px, 7vw, 115px);
+}
+.people h2 { font-size: clamp(44px, 4.5vw, 66px); }
+.photos { display: flex; }
+.photos > div {
+  position: relative;
+  width: 35%;
+  aspect-ratio: .75;
+  border: clamp(4px, .55vw, 9px) solid white;
+  border-radius: 9%;
+  box-shadow: 0 4px 24px #21381124;
+  overflow: hidden;
+  rotate: -9deg;
+}
+.photos > div:nth-child(2) { margin: 0 -2.5%; rotate: 2deg; translate: 0 -5%; z-index: 1; }
+.photos > div:nth-child(3) { rotate: 9deg; }
+.photos img, .portrait img { object-fit: cover; object-position: 50% 28%; }
+.photos > :first-child img, .profiles > :first-child img { transform: scale(1.27); transform-origin: top; }
+.photos > :last-child img, .profiles > :last-child img { transform: scale(1.36); transform-origin: center 26%; }
+.teamIntro { text-align: center; background: linear-gradient(#d9efff, #c6e5ff); padding-bottom: clamp(116px, 12vw, 192px); }
+.teamIntro > div { padding-top: clamp(32px, 4vw, 75px); }
+.teamIntro a { margin-inline: auto; }
+.teamIntro h1 { margin-bottom: 0; }
+.profiles {
+  margin-top: max(-8vw, -128px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3vw;
+}
+.profiles article { display: flex; flex-direction: column; }
+.portrait { position: relative; aspect-ratio: 1.06; border-radius: 30px 30px 30px 6px; overflow: hidden; }
+.profiles article h2 { margin-top: 24px; font-size: clamp(23px, 2.15vw, 34px); line-height: 1.08; letter-spacing: -.05em; }
+.profiles strong { font-size: 15px; font-weight: 600; margin-top: 8px; color: #376423; }
+.profiles p { color: var(--text); margin-block: 16px 23px; }
+.profiles details { margin-top: auto; border-block: 1px solid var(--line); font-size: 15px; }
+.profiles summary { display: flex; justify-content: space-between; align-items: center; padding-block: 17px; list-style: none; font-weight: 600; }
+.profiles summary::-webkit-details-marker { display: none; }
+.profiles details[open] svg { rotate: 45deg; }
+.profiles details p { margin-top: 0; }
+.profiles details a { margin-bottom: 17px; }
+.contact { display: flex; justify-content: space-between; align-items: center; background: #fff3ab; padding: 5%; border-radius: 28px; margin-block: 76px; }
+@media (min-width: 1680px) {
+  .sky { min-height: 54vw; }
+  .intro { margin-block: 5vw; }
+}
+@media (max-width: 950px) {
+  .people { padding: 6%; grid-template-columns: 50% 43%; }
+  .intro p { max-width: 43vw; }
+}
+@media (max-width: 760px) {
+  .sky { --art: min(85vw, 450px); background: linear-gradient(#d9efff, #b9dfff 66%); }
+  .intro { text-align: center; padding-block: 28px var(--art); }
+  .intro > span, .intro > a, .intro p { margin-inline: auto; }
+  .intro p { max-width: 465px; font-size: 16px; }
+  .intro h1, .teamIntro h1 { font-size: clamp(44px, 12.8vw, 79px); margin-block: 20px; }
+  .sky > div:last-child { height: var(--art); width: auto; right: 50%; transform: translateX(max(27%, 50vw)); }
+  .story, .people { grid-template-columns: 100%; gap: 25px; }
+  .people { padding: 12% 9%; text-align: center; gap: 36px; }
+  .people a { margin-inline: auto; }
+  .teamIntro { padding-bottom: 100px; }
+  .profiles { margin-top: -80px; grid-template-columns: 100%; gap: 46px; }
+  .profiles article { width: min(100%, 460px); margin: auto; }
+  .profiles article h2 { font-size: 28px; }
+  .contact { padding: 12% 7%; flex-direction: column; gap: 22px; text-align: center; }
+}

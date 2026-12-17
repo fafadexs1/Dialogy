@@ -1,0 +1,169 @@
+.sky { background: #d9efff; }
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-bottom: 72px;
+  background: linear-gradient(#d9efff, #b9dfff 58%, #e6f3ff);
+}
+.intro {
+  position: relative;
+  padding: clamp(40px, 3.7vw, 58px) 0 clamp(44px, 4vw, 64px);
+  margin-inline: var(--margin);
+}
+.intro h1 { font-size: clamp(52px, 6.2vw, 96px); }
+.intro p {
+  margin: 18px 0;
+  font-size: clamp(17px, 1.35vw, 20px);
+  max-width: min(45vw, 485px);
+  text-wrap: balance;
+  color: #2e3e45;
+}
+.intro a { border-bottom: 1px solid; padding-bottom: 2px; }
+.intro .art {
+  width: min(49vw, 735px);
+  right: max(-5vw, -80px);
+  bottom: max(-3vw, -46px);
+}
+
+.catalog { position: relative; margin-top: -72px; scroll-margin-top: 16px; }
+.offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.45vw, 24px);
+}
+.offer {
+  background: white;
+  border-radius: clamp(24px, 2vw, 34px);
+  box-shadow: 0 15px 48px -12px #2745261a, 0 2px 7px #233b2221;
+  padding: clamp(22px, 2.3vw, 38px);
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.offer[data-featured=true] { background: #e5ffbc; }
+.name, .offer li, .price, .custom, .payments, .payments span {
+  display: flex;
+  align-items: center;
+}
+.name, .custom { justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.offer .name h2 { font-size: clamp(22px, 2.05vw, 33px); letter-spacing: -.045em; }
+.name span {
+  font-size: clamp(11px, .88vw, 14px);
+  font-weight: 580;
+  background: var(--lime);
+  padding: 5px 11px;
+  border-radius: 18px 18px 18px 3px;
+  rotate: -4deg;
+}
+.description {
+  color: var(--text);
+  font-size: clamp(15px, 1.1vw, 17px);
+  margin-top: 15px;
+  text-wrap: pretty;
+}
+.price {
+  margin: 24px 0;
+  font-size: clamp(42px, 4.2vw, 64px);
+  letter-spacing: -.06em;
+  line-height: 1;
+  font-weight: 600;
+  gap: .14em;
+  align-items: baseline;
+}
+.price span { font-size: .47em; letter-spacing: -.045em; }
+.price small { font-size: 16px; font-weight: 450; letter-spacing: -.02em; }
+.offer a { min-height: 50px; font-size: clamp(14px, 1.08vw, 16px); padding-inline: 12px; }
+.offer ul {
+  border-top: 1px solid #10270824;
+  padding-top: 22px;
+  margin-top: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.offer li { gap: 10px; font-size: clamp(14px, 1.07vw, 17px); }
+.offer li svg, .compare td svg[aria-label="Incluído"] { color: #217042; }
+.custom {
+  margin-block: 28px;
+  border-radius: 28px;
+  padding: clamp(26px, 2.4vw, 38px);
+  background: #fff3ab;
+  gap: 24px;
+}
+.custom > div { flex: 1 1 320px; }
+.catalog .custom h2 { font-size: clamp(28px, 2.8vw, 44px); }
+.custom em { margin-left: .16em; }
+.custom p { color: #3e3e24; margin-top: 12px; }
+.payments { justify-content: center; flex-wrap: wrap; gap: 12px 25px; margin-top: 40px; font-weight: 570; }
+.payments span { gap: 8px; }
+.note {
+  font-size: 14px;
+  color: #546258;
+  max-width: 735px;
+  margin: 15px auto 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.compare { padding-top: clamp(70px, 7vw, 105px); scroll-margin-top: -30px; }
+.compare h2 { margin-bottom: 36px; }
+.compare table { width: 100%; border-spacing: 0; table-layout: fixed; }
+.compare thead { position: sticky; top: 0; background: white; }
+.compare th, .compare td { padding: 16px 10px; text-align: center; }
+.compare thead th { font-weight: 630; font-size: clamp(16px, 1.4vw, 22px); background: #d9efff; }
+.compare thead th:first-child { width: 30%; border-radius: 18px 0 0 18px; }
+.compare thead th:last-child { border-radius: 0 18px 18px 0; }
+.compare tbody th { font-weight: 500; }
+.compare tr th:first-child { text-align: left; padding-left: 20px; }
+.compare tbody tr { border-bottom: 1px solid var(--line); }
+.compare tbody tr:hover { background: #f3fbe9; }
+.compare td svg { margin-inline: auto; color: #758478; }
+.compare a { margin-top: 24px; }
+
+@media (min-width: 761px) and (max-width: 990px) {
+  .offer { padding: 23px 15px; }
+  .offer a { font-size: 13px; gap: 5px; padding-inline: 5px; }
+  .name { gap: 5px; }
+  .offer .name h2 { font-size: 20px; }
+  .name span { font-size: 10px; padding: 4px 6px; }
+  .offer li { gap: 7px; }
+  .compare tr th:first-child { padding-left: 10px; }
+  .intro .art { width: 55vw; }
+}
+@media (max-width: 760px) {
+  .hero { padding-bottom: 36px; }
+  .intro { padding: 30px 0 min(46vw, 222px); text-align: center; }
+  .intro h1 { font-size: clamp(44px, 12vw, 70px); }
+  .intro p { max-width: 400px; margin: 16px auto; font-size: 16px; }
+  .intro a { margin-inline: auto; font-size: 14px; }
+  .intro .art {
+    width: min(108vw, 530px);
+    right: 50%;
+    translate: 27%;
+    bottom: max(-6vw, -31px);
+  }
+  .catalog { margin-top: -36px; }
+  .offers { grid-template-columns: 100%; gap: 22px; }
+  .offer { display: block; grid-row: auto; padding: clamp(22px, 6.5vw, 36px); }
+  .offer .name h2 { font-size: 25px; }
+  .offer .price { margin: 20px 0; }
+  .offer a { font-size: 15px; }
+  .offer ul { margin-top: 20px; padding-top: 18px; gap: 8px; }
+  .custom { padding: 24px; margin-top: 22px; border-radius: 24px; }
+  .custom em { display: block; margin: 5px 0 0; }
+  .custom a { width: 100%; }
+  .payments { font-size: 14px; gap: 10px 15px; }
+  .payments span { gap: 5px; }
+  .payments span:first-child { width: 100%; justify-content: center; }
+  .note { font-size: 13px; }
+  .compare h2 { margin-bottom: 22px; }
+  .compare table, .compare thead, .compare tbody { display: block; }
+  .compare tr { display: grid; grid-template-columns: repeat(var(--plans), minmax(0, 1fr)); }
+  .compare thead th, .compare td { grid-row: 2; padding: 10px 0; font-size: clamp(11px, 3.2vw, 16px); overflow-wrap: anywhere; }
+  .compare thead th:first-child { display: none; }
+  .compare thead th:nth-child(2) { border-radius: 12px 0 0 12px; }
+  .compare thead th:last-child { border-radius: 0 12px 12px 0; }
+  .compare tbody tr th:first-child { grid-area: 1 / 1 / 2 / -1; text-align: center; padding: 13px 0 0; font-size: 14px; }
+}
