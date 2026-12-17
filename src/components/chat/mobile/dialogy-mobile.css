@@ -1,0 +1,25 @@
+@media (max-width: 767px) {
+  /* Header, composer and list each reserve their own safe area. */
+  html[data-dialogy-inbox] .mobile-chat-screen {
+    height: 100%;
+    max-height: calc(100dvh - var(--keyboard-offset, 0px));
+    min-height: 0;
+    padding-block: 0;
+    overscroll-behavior: none;
+  }
+
+  html[data-dialogy-inbox] .mobile-chat-screen .chat-timeline [data-virtuoso-scroller] {
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+    overflow-x: hidden;
+  }
+
+  html[data-dialogy-inbox] .mobile-chat-screen [data-message-row] {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  html[data-dialogy-inbox] .mobile-chat-screen [data-input-container] textarea {
+    font-size: 16px;
+  }
+}

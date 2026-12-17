@@ -969,6 +969,7 @@ const MessageItem = memo(({ message, quotedMessage, prevMessage, workspaceTimezo
                             )}>
                                 <div
                                     data-message-bubble
+                                    data-plain-bubble={!isDeleted && !isPrearmedTool && !isToolExecution && !isAiAnalysis && !isInternalNote && !isVisualMediaMessage && !isAudioMessage && message.type === 'text' && !message.metadata?.interactiveType || undefined}
                                     data-message-direction={isFromMe ? 'outgoing' : 'incoming'}
                                     className={cn(
                                         "relative w-fit min-w-0 max-w-[88%] break-words [overflow-wrap:anywhere] sm:max-w-[78%] md:max-w-[min(72%,560px)]",

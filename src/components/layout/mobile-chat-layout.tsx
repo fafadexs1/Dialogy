@@ -2,10 +2,12 @@
 import { v4 as uuidv4 } from 'uuid';
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { MobileChatList } from '../chat/mobile/mobile-chat-list';
-import ChatPanel from '../chat/chat-panel';
 import MobileContactPanel from '../chat/mobile-contact-panel';
-import { MobileChatView } from '../chat/mobile/mobile-chat-view';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { useVisualViewport } from '@/hooks/use-visual-viewport';
+import '../chat/mobile/dialogy-mobile.css';
 import { type Chat, Message, User, Tag, Contact } from '@/lib/types';
 import { getTags } from '@/actions/crm';
 import { getInitialChatsData, syncInboxData, getChatMessagesWindow, loadOlderChatsAction } from '@/actions/chats';
@@ -44,6 +46,9 @@ import {
 import { shouldMarkChatAsRead } from '@/lib/inbox-read-state';
 import { persistChatRead } from '@/lib/inbox-mark-as-read';
 import { inboxDebug } from '@/lib/inbox-debug';
+
+const ChatPanel = dynamic(() => import('../chat/chat-panel'), { loading: () => <ThreadSkeleton /> });
+const ForwardingList = dynamic(() => import('../chat/chat-list'), { loading: () => <ChatListSkeleton /> });
 
 // Notification sounds served from public assets
 const SOUND_SOURCES = {
@@ -242,6 +247,7 @@ export default function MobileChatLayout({
   preserveClientState?: boolean;
 }) {
   const router = useRouter();
+  useVisualViewport();
   const [closeReasons, setCloseReasons] = useState<Tag[]>([]);
   const [showFullHistory, setShowFullHistory] = useState(false);
   const [ownershipFilter, setOwnershipFilter] = useState<'mine' | 'everyone'>('mine');
@@ -461,6 +467,8 @@ export default function MobileChatLayout({
     setSelectedChatId(null);
     updateSelectedChatPath(null);
     setShowFullHistory(false);
+    setIsContactPanelOpen(false);
+    setIsForwarding(false);
   }, [setSelectedChatId, updateSelectedChatPath]);
 
   const selectedChat = useMemo(() => chats.find((chat) => chat.id === selectedChatId) || null, [chats, selectedChatId]);
@@ -1717,25 +1725,60 @@ export default function MobileChatLayout({
       >
         <ErrorBoundary fallback={<ThreadSkeleton />} onError={handleBoundaryError}>
           {enrichedSelectedChat ? (
-            <MobileChatView
-              key={enrichedSelectedChat.id}
-              chat={enrichedSelectedChat}
-              currentUser={initialUser}
-              onBack={handleBackToList}
-              onActionSuccess={handleDataMutation}
-              closeReasons={closeReasons}
-              workspaceTimezone={workspaceTimezone}
-              renderContactSheet={({ isOpen, onClose, chat }) => (
-                <MobileContactPanel
-                  isOpen={isOpen}
-                  onClose={onClose}
-                  chat={chat}
-                  currentUser={initialUser}
-                  onTransferSuccess={handleDataMutation}
-                  onContactUpdate={handleDataMutation}
-                />
-              )}
-            />
+            <>
+              <ChatPanel
+                key={enrichedSelectedChat.id}
+                chat={enrichedSelectedChat}
+                currentUser={initialUser}
+                onBack={handleBackToList}
+                onActionSuccess={handleDataMutation}
+                closeReasons={closeReasons}
+                workspaceTimezone={workspaceTimezone}
+                showFullHistory={showFullHistory}
+                setShowFullHistory={setShowFullHistory}
+                tabId={tabIdRef.current}
+                onLoadOlderMessages={loadOlderMessages}
+                canLoadOlder={hasLoadedSelectedMessageWindow && hasMoreHistory}
+                isLoadingInitialMessages={!hasLoadedSelectedMessageWindow && !enrichedSelectedChat.protocolScoped}
+                onToggleContactPanel={() => setIsContactPanelOpen(open => !open)}
+                onForwardMessage={handleForwardMessage}
+                highContrast={highContrast}
+                onToggleHighContrast={() => setHighContrast(value => !value)}
+                isRTL={isRTL}
+                onToggleRTL={() => setIsRTL(value => !value)}
+              />
+              <MobileContactPanel
+                isOpen={isContactPanelOpen}
+                onClose={() => setIsContactPanelOpen(false)}
+                chat={enrichedSelectedChat}
+                currentUser={initialUser}
+                onTransferSuccess={handleDataMutation}
+                onContactUpdate={handleDataMutation}
+              />
+              <Sheet open={isForwarding} onOpenChange={open => { if (!open) handleCancelForward(); }}>
+                <SheetContent side="bottom" className="flex h-[92dvh] flex-col gap-0 overflow-hidden rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]" aria-describedby={undefined}>
+                  <SheetTitle className="px-4 py-3 text-base">Encaminhar mensagem</SheetTitle>
+                  <div className="min-h-0 flex-1">
+                    <ForwardingList
+                      chats={chats}
+                      selectedChat={enrichedSelectedChat}
+                      setSelectedChat={handleSetSelectedChat}
+                      currentUser={initialUser}
+                      onUpdate={handleDataMutation}
+                      isForwarding
+                      selectedForwardingChatIds={selectedForwardingChatIds}
+                      onToggleForwardSelection={handleToggleForwardSelection}
+                      onSelectAllForwarding={handleSelectAllForwarding}
+                      onConfirmForward={handleConfirmForward}
+                      onCancelForward={handleCancelForward}
+                      loadMore={handleLoadMoreChats}
+                      hasMore={hasMoreChats}
+                      isLoadingMore={isLoadingMoreChats}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </>
           ) : (
             <ThreadSkeleton />
           )}

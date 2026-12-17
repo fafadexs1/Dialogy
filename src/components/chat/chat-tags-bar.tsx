@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Loader2, Plus, Search, Tags } from 'lucide-react';
 
+import { InboxTools } from './inbox-design';
 import { toggleChatTagAction } from '@/actions/chats';
 import { createTag, getTags } from '@/actions/crm';
 import { Button } from '@/components/ui/button';
@@ -100,24 +101,25 @@ export function ChatTagsBar({ chat, onUpdate }: { chat: Chat; onUpdate: () => vo
   }, [filteredTags, selectedIds]);
 
   return (
-    <div data-chat-tags-bar className="z-[19] flex h-[58px] shrink-0 items-center overflow-hidden border-b border-slate-200 bg-white px-3 md:px-[clamp(18px,2vw,30px)] dark:border-white/10 dark:bg-[#050507]">
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="mr-1 flex h-9 shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+    <div data-chat-tags-bar className="z-[19] flex h-10 shrink-0 items-center overflow-hidden border-b border-slate-200/80 bg-white px-3 md:px-5 dark:border-white/[0.07] dark:bg-[#0a0a0d]">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mr-1 flex h-6 shrink-0 items-center gap-1.5 text-[12px] font-medium text-slate-400 dark:text-zinc-500">
           <Tags className="h-3.5 w-3.5" />
-          <span>Classificação</span>
+          <span className="sr-only md:not-sr-only">Etiquetas</span>
         </div>
         {visibleTags.map((tag) => (
-          <div key={tag.id} className="flex h-9 max-w-[190px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-medium text-slate-700 dark:text-zinc-100" style={tagStyle(tag)} title={tag.label}>
+          <div key={tag.id} className="flex h-6 max-w-[190px] shrink-0 items-center gap-1.5 rounded-md border px-2 text-[12px] font-medium text-slate-700 dark:text-zinc-100" style={tagStyle(tag)} title={tag.label}>
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: tag.color }} />
             <span className="truncate">{tag.label}</span>
           </div>
         ))}
-        {hiddenCount > 0 && <span className="flex h-9 shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400">+{hiddenCount}</span>}
+        {hiddenCount > 0 && <span className="flex h-6 shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 text-[12px] font-semibold text-slate-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400">+{hiddenCount}</span>}
 
         <Popover open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setCreatingTag(false); }}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="outline" size="icon" aria-label="Adicionar tags" className="h-9 w-9 shrink-0 rounded-xl border-blue-500 bg-white text-slate-700 shadow-[0_0_0_1px_rgba(37,99,235,0.15)] hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:bg-transparent dark:text-white dark:hover:bg-blue-500/10">
-              <Plus className="h-[18px] w-[18px]" />
+            <Button type="button" variant="ghost" size="sm" aria-label="Adicionar tags" className="h-6 shrink-0 gap-1 rounded-md border border-dashed border-slate-300 px-2 text-[12px] font-medium text-slate-500 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-white/15 dark:text-zinc-400 dark:hover:border-blue-400/50 dark:hover:bg-blue-500/10 dark:hover:text-blue-300">
+              <Plus className="h-3.5 w-3.5" />
+              {selectedTags.length === 0 ? 'Adicionar etiqueta' : 'Etiqueta'}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" sideOffset={8} className="w-[310px] overflow-hidden rounded-xl border-slate-200 bg-white p-0 shadow-[0_18px_45px_rgba(15,23,42,0.18)] dark:border-white/10 dark:bg-zinc-950">
@@ -163,6 +165,7 @@ export function ChatTagsBar({ chat, onUpdate }: { chat: Chat; onUpdate: () => vo
           </PopoverContent>
         </Popover>
       </div>
+      <InboxTools chatId={chat.id} />
       {isRefreshing && <span className="sr-only" role="status">Atualizando atendimento</span>}
     </div>
   );

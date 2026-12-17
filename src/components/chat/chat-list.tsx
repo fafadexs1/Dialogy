@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRightLeft, PlusCircle, File, Video, Mic, Image as ImageIcon, Users, Loader2, Filter, MessageSquare, MapPin, RefreshCw, Megaphone, Check, UserCheck, PencilLine, User as UserIcon, ChevronsUpDown, AlertTriangle, ListTodo, CheckCircle2, Bot, Brain, MessageSquareQuote, Search, Send, CircleCheck, LayoutTemplate, MessageCircle, Hash, X, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ArrowRightLeft, CheckCheck, SquarePen, PlusCircle, File, Video, Mic, Image as ImageIcon, Users, Loader2, Filter, MessageSquare, MapPin, RefreshCw, Megaphone, Check, UserCheck, PencilLine, User as UserIcon, ChevronsUpDown, AlertTriangle, ListTodo, CheckCircle2, Bot, Brain, MessageSquareQuote, Search, Send, CircleCheck, LayoutTemplate, MessageCircle, Hash, X, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn, formatMessageTime } from '@/lib/utils';
 import { badgeColorStyle } from '@/lib/color-contrast';
@@ -65,6 +65,7 @@ import { sanitizeNationalPhoneInput } from '@/lib/phone-input';
 import { SearchDetailsDialog } from './search-details-dialog';
 import { QuickTagPopover } from './quick-tag-popover';
 import { InboxSearchInput } from './inbox-search-input';
+import { InboxThemePicker } from './inbox-design';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePremiumWheelScroller } from '@/hooks/use-premium-wheel-scroller';
 
@@ -636,8 +637,8 @@ const LastMessagePreview: React.FC<LastMessagePreviewProps> = ({ message, curren
   };
 
   return (
-    <div className="flex items-center gap-1.5 overflow-hidden text-[12px] leading-[18px] text-slate-500 dark:text-zinc-400">
-      <div className="flex-shrink-0 mt-0.5">
+    <div className="flex items-center gap-1 overflow-hidden text-[13px] leading-[18px] text-slate-500 dark:text-zinc-400">
+      <div className="flex-shrink-0 mt-0.5 empty:hidden">
         {message.metadata?.thumbnail && typeof message.metadata.thumbnail === 'string' ? (
           <div className="relative">
             <img
@@ -728,13 +729,6 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
       : isActuallyQueue
         ? 'Fila'
         : 'Robô';
-  const statusTone = isActuallyClosed
-    ? 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-300'
-    : isActuallyAttending
-      ? 'border-emerald-100 bg-emerald-50 text-emerald-700'
-      : isActuallyQueue
-        ? 'border-blue-100 bg-blue-50 text-blue-700'
-        : 'border-purple-100 bg-purple-50 text-purple-700 dark:border-purple-900/30 dark:bg-purple-950/20 dark:text-purple-300';
   const hasTag = Boolean(chat.tag);
   const tagLabel = hasTag ? chat.tag : 'Sem tag';
   // Sem cor utilizavel o chip cai para o estilo neutro do tema. Antes o fundo
@@ -839,32 +833,23 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
     if (prefetchTimeoutRef.current) clearTimeout(prefetchTimeoutRef.current);
   }, []);
 
+  const marked = isForwarding ? isSelectedForForwarding : isBulkMode ? isSelectedForBulk : isSelected;
+
   return (
     <div
-      className={cn(
-        "group relative flex min-h-[84px] cursor-pointer items-start gap-2.5 overflow-hidden rounded-xl border px-3 py-2 transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.995] motion-reduce:transform-none motion-reduce:transition-none",
-        "border-transparent bg-card",
-        "hover:border-slate-200 hover:bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.025] dark:hover:border-white/10 dark:hover:bg-white/[0.055]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30",
-        isSelected && !isForwarding && !isBulkMode
-          ? "border-blue-100 bg-blue-50/90 shadow-[0_8px_24px_-22px_rgba(37,99,235,0.9)] dark:border-blue-400/25 dark:bg-blue-500/10"
-          : hasUnread
-            ? "bg-blue-50/35 dark:bg-blue-500/[0.06]"
-            : "",
-        (isForwarding && isSelectedForForwarding) || (isBulkMode && isSelectedForBulk) ? "border-blue-200 bg-blue-50 dark:border-blue-400/30 dark:bg-blue-500/10" : "",
-      )}
+      className="group relative flex cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2.5 transition-colors focus-visible:-outline-offset-2 motion-reduce:transition-none"
       onClick={handleSelect}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onKeyDown={handleKeyDown}
       tabIndex={0}
       role="option"
-      aria-selected={isSelected}
+      aria-selected={Boolean(marked)}
       aria-label={`Conversa com ${chat.contact?.name || 'Desconhecido'}; ${statusLabel}`}
     >
-      <div className={cn(
-        "absolute inset-y-2 left-0 w-0.5 origin-center rounded-r-full bg-blue-600 transition-[opacity,transform] duration-200 motion-reduce:transition-none",
-        isSelected && !isForwarding && !isBulkMode ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
+      <span aria-hidden="true" className={cn(
+        "absolute inset-y-2 left-0 w-[3px] origin-center rounded-r-full transition-[opacity,transform] duration-200 motion-reduce:transition-none",
+        marked ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
       )} />
 
       {/* Bulk Mode Checkbox */}
@@ -887,12 +872,8 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
         </div>
       )}
 
-      <div className="relative mt-0.5 flex-shrink-0">
-        <Avatar className={cn(
-          "h-10 w-10 border shadow-sm transition-colors",
-          isSelected ? "border-blue-300" : "border-slate-200 dark:border-white/10",
-          hasUnread && !isSelected ? "border-blue-300" : ""
-        )}>
+      <div className="relative flex-shrink-0">
+        <Avatar className="h-10 w-10">
           <AvatarImage fallbackOnBlank src={chat.contact?.avatar_url || undefined} alt={chat.contact?.name || 'Contato'} data-ai-hint="person" />
           <AvatarFallback className="bg-muted text-muted-foreground">{(chat.contact?.name || '?').charAt(0)}</AvatarFallback>
         </Avatar>
@@ -982,17 +963,9 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
         <div className="flex items-center justify-between gap-2 min-w-0 flex-nowrap">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 min-w-0 flex-nowrap">
-              <span className={cn(
-                "h-2 w-2 flex-shrink-0 rounded-full",
-                chat.status === 'encerrados' ? "bg-slate-500" : chat.status === 'atendimentos' ? "bg-emerald-400" : "bg-blue-400",
-                hasUnread && "bg-blue-500"
-              )} />
-              <p className={cn("max-w-[78%] truncate whitespace-nowrap text-[13.5px] font-semibold tracking-tight text-slate-900 dark:text-zinc-100 min-[1280px]:max-w-[64%]", hasUnread && "font-bold")} title={chat.contact?.name || chat.protocol || undefined}>
+              <p className="min-w-0 truncate tracking-tight" title={chat.contact?.name || chat.protocol || 'Sem nome'}>
                 {chat.contact?.name || chat.protocol || 'Sem nome'}
               </p>
-              <Badge className={cn("hidden flex-shrink-0 border px-1.5 py-0 text-[8px] font-semibold uppercase tracking-wide min-[1280px]:inline-flex", statusTone)}>
-                  {statusLabel}
-              </Badge>
               {isAssignedToIntelligentAgent && (
                 <Badge className="flex-shrink-0 border-violet-100 bg-violet-50 px-1.5 py-0 text-[9px] text-violet-600" title={`Atendido por IA: ${chat.assignedSystemAgent?.name || 'Atendente Inteligente'}`}>
                   <Bot className="mr-1 h-3 w-3" />
@@ -1003,7 +976,7 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
           </div>
           <div className="flex flex-shrink-0 flex-nowrap items-center justify-end gap-1.5">
             {(canAssign || canQuickClose) && !isForwarding && !isBulkMode && (
-            <div className="absolute right-2 top-2 z-20 flex flex-nowrap items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 dark:border-white/10 dark:bg-zinc-950">
+            <div className="absolute right-2 top-2 z-20 flex flex-nowrap items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 pointer-events-none opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 dark:border-white/10 dark:bg-zinc-950">
               {canAssign && (
                 <TooltipProvider>
                   <Tooltip>
@@ -1064,14 +1037,14 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
               </TooltipProvider>
             )}
             {lastMessage && (
-              <p className="flex-shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400 dark:text-zinc-500">
+              <p className={cn("shrink-0 whitespace-nowrap text-[11px]", hasUnread ? "font-semibold text-blue-600" : "text-slate-400")}>
                 {formatMessageTime(lastMessage.createdAt || lastMessage.timestamp, currentUser?.activeWorkspaceTimezone || 'America/Sao_Paulo')}
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex min-h-[15px] flex-nowrap items-center gap-1.5 overflow-hidden">
+        <div className="order-last flex min-h-[18px] flex-nowrap items-center gap-1.5 overflow-hidden">
           {chat.status === 'atendimentos' && chat.teamName ? (
             <Badge
               style={teamBadgeStyle ?? undefined}
@@ -1147,18 +1120,17 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
                 <span className="font-bold">[Rascunho]:</span> {draftPreview}
               </p>
             ) : (
-              lastMessage ? <LastMessagePreview message={lastMessage} currentUser={currentUser} showSender={chat.status === 'atendimentos'} /> : <div className="h-[18px]" />
+              lastMessage ? <LastMessagePreview message={lastMessage} currentUser={currentUser} showSender={chat.status === 'atendimentos' && !isIncomingCustomerMessage(lastMessage)} /> : <div className="h-[18px]" />
             )}
           </div>
-          {(() => {
-            const unread = unreadCount;
-            if (unread <= 0) return null;
-            return (
-              <Badge className="h-[18px] min-w-[18px] flex-shrink-0 justify-center rounded-full border-0 bg-blue-600 px-1 text-[9px] font-bold text-white">
-                {unread > 99 ? '99+' : unread}
-              </Badge>
-            );
-          })()}
+          {hasUnread && (
+            <Badge
+              aria-label={unreadCount === 1 ? '1 mensagem não lida' : `${unreadCount} mensagens não lidas`}
+              className="h-[18px] min-w-[18px] shrink-0 justify-center rounded-full border-0 px-1 text-[10px]"
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </Badge>
+          )}
         </div>
       </div>
     </div>
@@ -1167,22 +1139,10 @@ const ChatListItem: React.FC<ChatListItemProps> = ({ chat, isSelected, onSelect,
 
 type ChatPriorityGroupId = 'risk' | 'waiting' | 'recent';
 
-const CHAT_PRIORITY_GROUPS: Record<ChatPriorityGroupId, { label: string; tone: string; countTone: string }> = {
-  risk: {
-    label: 'Em risco',
-    tone: 'text-red-600',
-    countTone: 'bg-red-50 text-red-600 ring-red-100',
-  },
-  waiting: {
-    label: 'Aguardando',
-    tone: 'text-amber-600',
-    countTone: 'bg-amber-50 text-amber-700 ring-amber-100',
-  },
-  recent: {
-    label: 'Recentes',
-    tone: 'text-slate-600 dark:text-zinc-400',
-    countTone: 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:ring-white/10',
-  },
+const CHAT_PRIORITY_GROUPS: Record<ChatPriorityGroupId, { label: string; tone: string }> = {
+  risk: { label: 'Em risco', tone: 'text-red-700 dark:text-red-400' },
+  waiting: { label: 'Aguardando resposta', tone: 'text-amber-700 dark:text-amber-400' },
+  recent: { label: 'Recentes', tone: 'text-slate-600' },
 };
 
 const getChatPriorityGroup = (chat: Chat, now = Date.now()): ChatPriorityGroupId => {
@@ -1855,16 +1815,14 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
       || index === priorityGroupCounts.risk + priorityGroupCounts.waiting;
 
     return (
-      <div className="px-3 pb-0.5">
+      <div className="px-2 pb-0.5">
         {showGroupHeader && (
-          <div className="flex items-center justify-between px-1 pb-1.5 pt-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200">
-            <p className={cn("text-[10px] font-bold uppercase tracking-[0.12em]", group.tone)}>
+          <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-3">
+            <p className={cn("flex items-center gap-2 text-[10px] font-bold uppercase", group.tone)}>
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
               {group.label}
             </p>
-            <span className={cn(
-              "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[9px] font-bold ring-1 ring-inset",
-              group.countTone
-            )}>
+            <span className="text-[10.5px] font-medium tabular-nums text-slate-500">
               {priorityGroupCounts[groupId]}
             </span>
           </div>
@@ -1908,35 +1866,34 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
 
   return (
     <div
+      data-forwarding={isForwarding || undefined}
       className={cn(
-        "inbox-chat-list flex h-full w-full shrink-0 flex-col border-r border-slate-200 bg-white transition-none dark:border-white/10 dark:bg-[#050507]",
-        "md:w-[clamp(320px,29vw,460px)] md:min-w-[320px] md:max-w-[460px]",
+        "inbox-chat-list flex h-full w-full shrink-0 flex-col border-r border-slate-200/80 bg-white transition-none dark:border-white/[0.07] dark:bg-[#0a0a0d]",
+        "md:w-[clamp(320px,27vw,420px)] md:min-w-[320px] md:max-w-[420px]",
         className
       )}
     >
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex-shrink-0 space-y-3 border-b border-slate-200 bg-white px-4 pb-3 pt-4 dark:border-white/10 dark:bg-[#050507]">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">Inbox</h2>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-400 dark:text-zinc-500">Central de conversas</p>
-          </div>
-          <div className="flex items-center gap-2">
+      <div data-inbox-list-header className="relative shrink-0 border-b">
+        <div className="flex items-center justify-between gap-2 px-3.5">
+          <h2 className="shrink-0 text-slate-900 dark:text-white">Conversas</h2>
+          <div className="flex shrink-0 items-center gap-1.5">
             {activeTab === 'atendimentos' && !isForwarding && (
-              <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-lg">
+              <div className="flex items-center gap-0.5 rounded-lg p-0.5">
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
                         variant={isBulkMode && bulkAction === 'close' ? "secondary" : "ghost"}
                         size="icon"
+                        aria-label={isBulkMode && bulkAction === 'close' ? 'Sair da seleção' : 'Encerrar em massa'}
                         className={cn(
                           "h-7 w-7 text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-90 motion-reduce:transform-none motion-reduce:transition-none",
                           isBulkMode && bulkAction === 'close' && "bg-red-500/20 text-red-600 hover:bg-red-500/30 hover:text-red-700"
                         )}
                         onClick={() => toggleBulkMode('close')}
                       >
-                        <Check className="h-[15px] w-[15px]" />
+                        <CheckCheck className="h-[15px] w-[15px]" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
@@ -1960,6 +1917,7 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
                       <Button
                         variant={isBulkMode && bulkAction === 'agent' ? "secondary" : "ghost"}
                         size="icon"
+                        aria-label={isBulkMode && bulkAction === 'agent' ? 'Sair da seleção' : 'Ativar agente em massa'}
                         className={cn(
                           "h-7 w-7 text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-90 motion-reduce:transform-none motion-reduce:transition-none",
                           isBulkMode && bulkAction === 'agent' && "bg-blue-500/20 text-blue-600 hover:bg-blue-500/30 hover:text-blue-700"
@@ -1982,8 +1940,8 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
                 workspaceId={currentUser.activeWorkspaceId}
                 onActionSuccess={onUpdate}
                 trigger={
-                  <Button size="sm" className="h-9 rounded-lg border-0 bg-blue-600 px-3 text-white shadow-sm transition-colors hover:bg-blue-700">
-                    <PlusCircle className="mr-1.5 h-4 w-4" />
+                  <Button size="sm" aria-label="Nova conversa" className="gap-1.5 rounded-full border-0 text-[13px]">
+                    <SquarePen className="h-3.5 w-3.5" />
                     Nova
                   </Button>
                 }
@@ -1991,94 +1949,45 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
             )}
           </div>
         </div>
-        {/* Unified 1-Row Pipeline Navigation with Icons — Intuitive, High-contrast, Spring Animated */}
-        <div
-          className="relative flex h-10 w-full items-center rounded-xl bg-slate-100/90 p-1 dark:bg-white/[0.05] border border-slate-200/60 dark:border-white/[0.06]"
-          role="tablist"
-          aria-label="Status das conversas"
-        >
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const loadedCount = loadedTabCounts[tab.id];
-            const totalCount = tabCounts[tab.id];
-            const countDescription = loadedCount === totalCount
-              ? `${loadedCount.toLocaleString('pt-BR')} conversas carregadas`
-              : `${loadedCount.toLocaleString('pt-BR')} de ${totalCount.toLocaleString('pt-BR')} conversas carregadas`;
-            const isActive = activeTab === tab.id;
-
-            return (
-              <motion.button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-label={`${tab.label}: ${countDescription}`}
-                onClick={() => selectInboxTab(tab.id)}
-                layout
-                whileTap={{ scale: 0.97 }}
-                transition={{
-                  layout: { type: "spring", stiffness: 450, damping: 35 },
-                }}
-                title={countDescription}
-                className={cn(
-                  "relative z-10 flex h-full items-center justify-center gap-1.5 rounded-lg text-xs outline-none select-none transition-colors duration-150",
-                  isActive
-                    ? "flex-initial shrink-0 px-3 text-white font-bold"
-                    : "flex-1 min-w-0 px-2 text-slate-500 hover:bg-slate-200/50 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-white font-medium"
+        <div className="flex min-w-0 items-center justify-between gap-2 px-3.5 pb-2">
+          {isOffline ? (
+            <span className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+              <Loader2 className="h-3 w-3 animate-spin" /> Reconectando
+            </span>
+          ) : (
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex shrink-0 items-center -space-x-1.5">
+                <TooltipProvider delayDuration={250}>
+                  {visibleOnlineAgents.map((agent) => (
+                    <Tooltip key={agent.user.id}>
+                      <TooltipTrigger asChild>
+                        <button type="button" disabled={isOffline} aria-label={`Ver perfil de ${agent.user.name}`} onClick={() => setSelectedAgent(agent.user)} className="group relative shrink-0 hover:z-10 focus-visible:z-10 rounded-full outline-none transition-transform duration-200 hover:-translate-y-0.5 hover:scale-110 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transform-none motion-reduce:transition-none">
+                          <Avatar className="h-7 w-7 border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,.12)] ring-1 ring-zinc-200 dark:border-[#050507] dark:ring-white/20"><AvatarImage fallbackOnBlank src={agent.user.avatar || agent.user.avatar_url} alt="" className="object-cover" /><AvatarFallback className="bg-zinc-700 text-[10px] font-bold text-white">{agent.user.name.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
+                          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-[#050507]" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom"><p className="font-medium">{agent.user.name}</p><p className="text-xs opacity-70">{agent.user.team || agent.user.role?.name || 'Pessoa da equipe'} · Online</p></TooltipContent>
+                    </Tooltip>
+                  ))}
+                </TooltipProvider>
+                {hiddenOnlineAgents.length > 0 && (
+                  <Popover open={moreAgentsOpen} onOpenChange={setMoreAgentsOpen}>
+                    <PopoverTrigger asChild><button type="button" disabled={isOffline} aria-label={`Mostrar mais ${hiddenOnlineAgents.length} pessoas online`} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-[10px] font-bold text-zinc-500 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">+{hiddenOnlineAgents.length}</button></PopoverTrigger>
+                    <PopoverContent align="start" className="w-64 rounded-2xl border-zinc-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#171719]">
+                      <p className="px-1 text-[10px] font-bold uppercase tracking-[.15em] text-zinc-400">Mais pessoas online</p>
+                      <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">{hiddenOnlineAgents.map((agent) => <button key={agent.user.id} type="button" onClick={() => { setMoreAgentsOpen(false); setSelectedAgent(agent.user); }} className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-white/5"><Avatar className="h-8 w-8 shrink-0"><AvatarImage fallbackOnBlank src={agent.user.avatar || agent.user.avatar_url} alt="" /><AvatarFallback className="bg-zinc-700 text-xs text-white">{agent.user.name.charAt(0).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{agent.user.name}</span><span className="block truncate text-[11px] text-zinc-400">{agent.user.team || agent.user.role?.name || 'Pessoa da equipe'}</span></span><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" /></button>)}</div>
+                    </PopoverContent>
+                  </Popover>
                 )}
-              >
-                {/* High-contrast sliding active pill with spring physics */}
-                {isActive && (
-                  <motion.div
-                    layoutId="inbox-unified-tab-pill"
-                    className="absolute inset-0 rounded-lg bg-slate-950 shadow-md shadow-slate-950/20 dark:bg-blue-600 dark:shadow-lg dark:shadow-blue-500/30"
-                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                  />
-                )}
-
-                {/* Icon */}
-                <Icon
-                  className={cn(
-                    "relative z-10 h-3.5 w-3.5 shrink-0 stroke-[1.9] transition-colors",
-                    isActive
-                      ? "text-white"
-                      : "text-slate-500 dark:text-zinc-400"
-                  )}
-                  aria-hidden="true"
-                />
-
-                {/* Label: Only shown when active, expands smoothly */}
-                <AnimatePresence initial={false}>
-                  {isActive ? (
-                    <motion.span
-                      initial={{ opacity: 0, width: 0 }}
-                      animate={{ opacity: 1, width: "auto" }}
-                      exit={{ opacity: 0, width: 0 }}
-                      transition={{ duration: 0.18, ease: "easeInOut" }}
-                      className="relative z-10 overflow-hidden whitespace-nowrap tracking-tight text-[11px] font-bold min-[1400px]:text-xs"
-                    >
-                      {tab.label}
-                    </motion.span>
-                  ) : null}
-                </AnimatePresence>
-
-                {/* Metric Badge */}
-                <span
-                  className={cn(
-                    "relative z-10 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums leading-none transition-colors",
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-zinc-300"
-                  )}
-                  title={countDescription}
-                >
-                  {formatInboxCount(loadedCount)}
-                </span>
-              </motion.button>
-            );
-          })}
+              </div>
+              <span className="truncate text-[11px] text-slate-500">
+                {onlineAgents.length > 0 ? `${onlineAgents.length} online` : 'Ninguém online'}
+              </span>
+            </div>
+          )}
+          <InboxThemePicker />
         </div>
-        <div>
+        <div className="px-3 pb-2.5">
           <InboxSearchInput
             aria-label="Pesquisar conversas"
             placeholder="Pesquisar por nome, telefone ou mensagem..."
@@ -2388,7 +2297,7 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
                 type="button"
                 onClick={() => selectResponsible(null)}
                 title="Remover filtro de responsável"
-                className="group inline-flex h-8 max-w-full items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-2.5 pr-2 text-[10px] font-semibold text-white shadow-md shadow-blue-500/15 transition-transform hover:scale-[1.01] active:scale-[0.98] motion-reduce:transform-none"
+                className="group inline-flex h-8 max-w-full items-center gap-2 rounded-full bg-[var(--inbox-action)] px-2.5 pr-2 text-[11px] font-semibold text-[color:var(--inbox-action-text)] transition-transform hover:scale-[1.01] active:scale-[0.98] motion-reduce:transform-none"
               >
                 <Avatar className="h-5 w-5 border border-white/20">
                   <AvatarImage src={selectedResponsible.avatar || selectedResponsible.avatar_url} />
@@ -2399,82 +2308,92 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
               </button>
             </div>
           )}
-          {/* Quick Filter Chips */}
           {isOwnershipFilterVisible && (
-          <div className="flex flex-nowrap items-center gap-1.5 pt-2">
-            {isOwnershipFilterVisible && (
-              <>
-                <Badge
-                  variant={ownershipFilter === 'mine' ? 'default' : 'outline'}
-                  className={cn(
-                    "order-2 flex h-8 min-w-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-transparent px-2 text-[10.5px] font-semibold leading-none whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.96] motion-reduce:transform-none motion-reduce:transition-none",
-                    ownershipFilter === 'mine'
-                      ? "bg-blue-50 text-blue-700 hover:bg-blue-100"
-                      : "bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:bg-white/[0.09]"
-                  )}
-                  onClick={() => {
-                    setResponsibleFilter(null);
-                    if (ownershipFilter !== 'mine') updateOwnershipFilter('mine');
-                  }}
-                >
-                  <span className="flex w-full items-center justify-center px-2">
-                    <span className="inline-flex max-w-full items-center justify-center gap-1">
-                      {isFiltering && ownershipFilter === 'mine' ? <Loader2 className="h-2.5 w-2.5 shrink-0 animate-spin" /> : null}
-                      <span className="block truncate text-center">Atribuídos a mim</span>
-                    </span>
-                  </span>
-                </Badge>
-                <Badge
-                  variant={ownershipFilter === 'everyone' ? 'default' : 'outline'}
-                  className={cn(
-                    "order-1 flex h-8 min-w-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-transparent px-2 text-[10.5px] font-semibold leading-none whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.96] motion-reduce:transform-none motion-reduce:transition-none",
-                    ownershipFilter === 'everyone'
-                      ? "bg-blue-50 text-blue-700 hover:bg-blue-100"
-                      : "bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:bg-white/[0.09]"
-                  )}
-                  onClick={() => {
-                    setResponsibleFilter(null);
-                    if (ownershipFilter !== 'everyone') updateOwnershipFilter('everyone');
-                  }}
-                >
-                  <span className="flex w-full items-center justify-center px-2">
-                    <span className="inline-flex max-w-full items-center justify-center gap-1">
-                      {isFiltering && ownershipFilter === 'everyone' ? <Loader2 className="h-2.5 w-2.5 shrink-0 animate-spin" /> : null}
-                      <span className="block truncate text-center">Todos</span>
-                    </span>
-                  </span>
-                </Badge>
-                <div className="order-3 h-4 w-px bg-slate-200 dark:bg-white/10" />
-              </>
-            )}
-            <Badge
-              variant={onlyUnread ? 'default' : 'outline'}
-              className={cn(
-                "order-4 flex h-8 cursor-pointer items-center justify-center rounded-full border-transparent px-2.5 text-[10.5px] font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.96] motion-reduce:transform-none motion-reduce:transition-none",
-                onlyUnread
-                  ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                  : "bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:bg-white/[0.09]"
-              )}
-              onClick={() => setOnlyUnread(!onlyUnread)}
-              title="Não lidas"
-            >
-              Não lidas
-            </Badge>
-            <Badge
-              variant={showUnassignedOnly ? 'default' : 'outline'}
-              className={cn(
-                "hidden",
-                showUnassignedOnly
-                  ? "bg-emerald-500 hover:bg-emerald-600 text-white border-transparent"
-                  : "hover:bg-muted text-muted-foreground"
-              )}
-              onClick={() => setShowUnassignedOnly(!showUnassignedOnly)}
-              title="Sem responsavel"
-            >
-              Sem responsável
-            </Badge>
-          </div>
+            <div className="flex items-center gap-1.5 pt-2">
+              <div role="group" aria-label="Responsável pelas conversas" className="inline-flex h-7 p-0.5">
+                {(['mine', 'everyone'] as const).map((owner) => (
+                  <button
+                    type="button"
+                    key={owner}
+                    aria-pressed={ownershipFilter === owner}
+                    title={owner === 'mine' ? 'Atribuídas a mim' : 'Todas as conversas'}
+                    onClick={() => {
+                      setResponsibleFilter(null);
+                      if (ownershipFilter !== owner) updateOwnershipFilter(owner);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 text-xs font-medium"
+                  >
+                    {isFiltering && ownershipFilter === owner && <Loader2 className="h-3 w-3 animate-spin" />}
+                    {owner === 'mine' ? 'Minhas' : 'Todas'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-pressed={onlyUnread}
+                onClick={() => setOnlyUnread(!onlyUnread)}
+                className="inline-flex h-7 items-center gap-1.5 border px-2.5 text-xs font-medium"
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />
+                Não lidas
+              </button>
+            </div>
           )}
+        </div>
+        <div
+          role="tablist"
+          aria-label="Status das conversas"
+          className="flex w-full items-stretch px-1.5"
+          onKeyDown={(event) => {
+            const index = tabs.findIndex((tab) => tab.id === activeTab);
+            let target = -1;
+            switch (event.key) {
+              case 'ArrowLeft': target = (index + tabs.length - 1) % tabs.length; break;
+              case 'ArrowRight': target = (index + 1) % tabs.length; break;
+              case 'Home': target = 0; break;
+              case 'End': target = tabs.length - 1; break;
+              default: return;
+            }
+            event.preventDefault();
+            selectInboxTab(tabs[target].id);
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
+          }}
+        >
+          {tabs.map((tab) => {
+            const loadedCount = loadedTabCounts[tab.id];
+            const totalCount = tabCounts[tab.id];
+            const countDescription = loadedCount === totalCount
+              ? `${loadedCount.toLocaleString('pt-BR')} conversas carregadas`
+              : `${loadedCount.toLocaleString('pt-BR')} de ${totalCount.toLocaleString('pt-BR')} conversas carregadas`;
+            const isActive = activeTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                aria-label={`${tab.label}: ${countDescription}`}
+                onClick={() => selectInboxTab(tab.id)}
+                title={countDescription}
+                className="relative flex min-w-0 flex-auto items-center justify-center gap-1 rounded-t-lg px-1 text-xs font-medium transition-colors min-[1440px]:gap-1.5 min-[1440px]:px-1.5 min-[1440px]:text-[13px]"
+              >
+                <span className="truncate">{tab.label}</span>
+                <span className="shrink-0 rounded-full px-1 py-px text-[10.5px] font-semibold tabular-nums leading-4 min-[1440px]:px-1.5">
+                  {formatInboxCount(loadedCount)}
+                </span>
+                {isActive && (
+                  <motion.span
+                    layoutId="inbox-tab-underline"
+                    aria-hidden="true"
+                    className="absolute inset-x-1 -bottom-px"
+                    transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -2486,38 +2405,6 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
         workspaceId={currentUser.activeWorkspaceId}
         onSelectChat={setSelectedChat}
       />
-
-      <div className="flex h-[45px] flex-shrink-0 items-center gap-2.5 border-b border-zinc-100 bg-white px-4 dark:border-white/10 dark:bg-[#050507]">
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-[.13em] text-zinc-500 dark:text-zinc-400">{isOffline ? 'Reconectando' : 'Online'}</span>
-          <span className="rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-zinc-500 dark:bg-white/10 dark:text-zinc-300">{onlineAgents.length}</span>
-        </div>
-        <div className={cn('flex min-w-0 flex-1 items-center justify-end gap-1.5', isOffline && 'opacity-60')}>
-          {!isOffline && onlineAgents.length === 0 && <span className="truncate text-[11px] text-zinc-400 dark:text-zinc-500">Ninguém por aqui agora</span>}
-          <TooltipProvider delayDuration={250}>
-            {visibleOnlineAgents.map((agent) => (
-              <Tooltip key={agent.user.id}>
-                <TooltipTrigger asChild>
-                  <button type="button" disabled={isOffline} aria-label={`Ver perfil de ${agent.user.name}`} onClick={() => setSelectedAgent(agent.user)} className="group relative shrink-0 rounded-full outline-none transition-transform duration-200 hover:-translate-y-0.5 hover:scale-110 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transform-none motion-reduce:transition-none">
-                    <Avatar className="h-7 w-7 border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,.12)] ring-1 ring-zinc-200 dark:border-[#050507] dark:ring-white/20"><AvatarImage fallbackOnBlank src={agent.user.avatar || agent.user.avatar_url} alt="" className="object-cover" /><AvatarFallback className="bg-zinc-700 text-[10px] font-bold text-white">{agent.user.name.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
-                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-[#050507]" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="font-medium">{agent.user.name}</p><p className="text-xs opacity-70">{agent.user.team || agent.user.role?.name || 'Pessoa da equipe'} · Online</p></TooltipContent>
-              </Tooltip>
-            ))}
-          </TooltipProvider>
-          {hiddenOnlineAgents.length > 0 && (
-            <Popover open={moreAgentsOpen} onOpenChange={setMoreAgentsOpen}>
-              <PopoverTrigger asChild><button type="button" disabled={isOffline} aria-label={`Mostrar mais ${hiddenOnlineAgents.length} pessoas online`} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-[10px] font-bold text-zinc-500 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">+{hiddenOnlineAgents.length}</button></PopoverTrigger>
-              <PopoverContent align="end" className="w-64 rounded-2xl border-zinc-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#171719]">
-                <p className="px-1 text-[10px] font-bold uppercase tracking-[.15em] text-zinc-400">Mais pessoas online</p>
-                <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">{hiddenOnlineAgents.map((agent) => <button key={agent.user.id} type="button" onClick={() => { setMoreAgentsOpen(false); setSelectedAgent(agent.user); }} className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-white/5"><Avatar className="h-8 w-8 shrink-0"><AvatarImage fallbackOnBlank src={agent.user.avatar || agent.user.avatar_url} alt="" /><AvatarFallback className="bg-zinc-700 text-xs text-white">{agent.user.name.charAt(0).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{agent.user.name}</span><span className="block truncate text-[11px] text-zinc-400">{agent.user.team || agent.user.role?.name || 'Pessoa da equipe'}</span></span><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" /></button>)}</div>
-              </PopoverContent>
-            </Popover>
-          )}
-        </div>
-      </div>
 
       <AgentProfileSheet
         member={selectedAgent}

@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { getCurrentUser } from './user';
 import { generateSummary } from '@/lib/genkit';
 import { getWorkspaceAiRuntimeConfig } from '@/actions/autopilot';
+import { requireChatAccess } from '@/server/inbox/access';
 
 export async function generateChatSummaryAction(chatId: string) {
     const currentUser = await getCurrentUser();
@@ -12,6 +13,9 @@ export async function generateChatSummaryAction(chatId: string) {
     }
 
     try {
+        const access = await requireChatAccess(currentUser.id, chatId);
+        if (!access.ok) return { success: false, error: access.error };
+
         // Fetch 50 recent messages from the current chat session
         const messagesRes = await db.query(`
             SELECT 

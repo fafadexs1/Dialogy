@@ -14,7 +14,8 @@ import {
     Smile,
     MoreVertical,
     Bot,
-    MessageSquare,
+    CheckCircle2,
+    PanelRightClose,
     LogOut,
     FileDown,
     Info,
@@ -144,6 +145,7 @@ import { getChatIdentityDisplayValue, resolveChatPlatform } from '@/lib/chat-pla
 import { buildToolExecutionItems, isToolExecutionMessage, ToolExecutionsSheet } from './tool-executions-sheet';
 import { ConversationLearningDialog } from './conversation-learning-dialog';
 import { usePremiumWheelScroller } from '@/hooks/use-premium-wheel-scroller';
+import { InboxWelcome } from './inbox-welcome';
 import { ChatTagsBar } from './chat-tags-bar';
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react'), {
@@ -164,6 +166,7 @@ interface ChatPanelProps {
     isLoadingInitialMessages?: boolean;
     workspaceTimezone: string;
     onToggleContactPanel: () => void;
+    isContactPanelOpen?: boolean;
     onForwardMessage: (message: Message) => void;
     highContrast: boolean;
     onToggleHighContrast: () => void;
@@ -379,6 +382,7 @@ export default function ChatPanel({
     isLoadingInitialMessages = false,
     workspaceTimezone,
     onToggleContactPanel,
+    isContactPanelOpen = false,
     onForwardMessage,
     highContrast,
     onToggleHighContrast,
@@ -2048,19 +2052,7 @@ export default function ChatPanel({
     const aiTypingDisplayName = chat?.assignedSystemAgent?.name || autopilotAgents.find(a => a.id === chat?.autopilot_config_id)?.name || autopilotConfig?.name || 'IA Dialogy';
 
     if (!chat) {
-        return (
-            <div className="flex-1 flex flex-col items-center justify-center bg-transparent min-w-0 p-6">
-                <div className="text-center space-y-4 p-8 rounded-3xl bg-card border border-border">
-                    <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-4 ring-1 ring-border">
-                        <MessageSquare className="h-10 w-10 text-primary" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-foreground">Bem-vindo ao Dialogy</h2>
-                    <p className="text-muted-foreground max-w-md">
-                        Selecione uma conversa na lista ao lado para iniciar o atendimento ou visualizar o histórico.
-                    </p>
-                </div>
-            </div>
-        )
+        return <InboxWelcome userName={currentUser.name} timezone={workspaceTimezone} />;
     }
 
     const isChatOpen = chat.status !== 'encerrados';
@@ -2146,7 +2138,7 @@ export default function ChatPanel({
 
 
     return (
-        <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent">
+        <div data-inbox-thread className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent">
             <ToolExecutionsSheet
                 open={isToolExecutionsOpen}
                 onOpenChange={setIsToolExecutionsOpen}
@@ -2164,36 +2156,50 @@ export default function ChatPanel({
             {/* Conversation header */}
             <header
                 data-chat-header
-                className="z-20 flex min-h-[60px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 pb-2 pt-[env(safe-area-inset-top)] md:h-[72px] md:px-[clamp(14px,1.5vw,22px)] md:pb-0 md:pt-0 dark:border-white/10 dark:bg-[#050507]"
+                className="z-20 flex min-h-[60px] shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-3 pb-2 pt-[env(safe-area-inset-top)] md:h-[60px] md:px-5 md:pb-0 md:pt-0 dark:border-white/[0.07] dark:bg-[#0a0a0d]"
             >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     {onBack && (
-                        <Button variant="ghost" size="icon" onClick={onBack} className="md:hidden -ml-2 mr-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-white dark:hover:bg-white/5">
+                        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Voltar às conversas" className="md:hidden -ml-2 mr-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-white dark:hover:bg-white/5">
                             <ArrowLeft className="h-5 w-5" />
                         </Button>
                     )}
-                    <div className="relative shrink-0">
-                        <Avatar className="h-10 w-10 border border-slate-200 bg-white md:h-11 md:w-11 dark:border-white/10 dark:bg-[#0B0B10]">
-                            <AvatarImage fallbackOnBlank src={chat.contact?.avatar_url || undefined} alt={chat.contact?.name || chat.protocol || 'Contato'} data-ai-hint="person" />
-                            <AvatarFallback className="bg-slate-100 text-slate-700 font-medium dark:bg-zinc-900 dark:text-white">{((chat.contact?.name || chat.protocol || '?').trim()[0] || '?').toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#050507]" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-slate-950 md:text-base dark:text-white">
-                            <span className="min-w-0 truncate">{chat.contact?.name || chat.protocol || 'Sem nome'}</span>
-                            <Badge
-                                data-chat-status
-                                variant="secondary"
-                                className={cn("h-5 shrink-0 whitespace-nowrap border px-2 text-[10px] font-semibold md:hidden", headerStatusClassName)}
-                            >
-                                {headerStatusLabel}
-                            </Badge>
-                            {chat.relatedContactThread && (
-                                <Badge variant="secondary" className="hidden h-5 shrink-0 border-blue-500/20 bg-blue-500/15 px-1.5 text-[10px] text-blue-700 min-[1800px]:inline-flex dark:text-blue-200">
-                                    {chat.relatedChatIds?.length || 1} conversas
-                                </Badge>
-                            )}
+                    <button
+                        type="button"
+                        onClick={onToggleContactPanel}
+                        className="group/identity flex min-w-0 items-center gap-3 rounded-lg py-1 pr-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                        title="Ver contexto do contato"
+                    >
+                        <div className="relative shrink-0">
+                            <Avatar className="h-9 w-9">
+                                <AvatarImage fallbackOnBlank src={chat.contact?.avatar_url || undefined} alt={chat.contact?.name || chat.protocol || 'Contato'} data-ai-hint="person" />
+                                <AvatarFallback className="text-[13px] font-semibold">{(chat.contact?.name || chat.protocol || '?').trim().charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white ring-2 ring-white dark:bg-[#0a0a0d] dark:ring-[#0a0a0d] [&>svg]:h-3.5 [&>svg]:w-3.5" aria-hidden="true">{headerPlatformIcon}</span>
+                        </div>
+                        <div className="min-w-0">
+                            <span className="flex min-w-0 items-center gap-2 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-slate-900 group-hover/identity:text-blue-700 dark:text-white dark:group-hover/identity:text-blue-300">
+                                <span className="min-w-0 truncate">{chat.contact?.name || chat.protocol || 'Sem nome'}</span>
+                            </span>
+                            <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] leading-4 text-slate-500 dark:text-zinc-400">
+                                <span className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full border px-1.5 text-[10.5px] font-semibold md:hidden", headerStatusClassName)}>
+                                    <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" aria-hidden="true" />
+                                    {headerStatusLabel}
+                                </span>
+                                <span className="shrink-0 max-md:hidden">{headerPlatformLabel}</span>
+                                {headerContactValue && <span aria-hidden="true" className="text-slate-300 dark:text-zinc-600">·</span>}
+                                <span className="min-w-0 truncate tabular-nums">{headerContactValue}</span>
+                                {chat.teamName && (
+                                    <>
+                                        <span aria-hidden="true" className={cn("hidden text-slate-300 dark:text-zinc-600", isContactPanelOpen ? "min-[1700px]:inline" : "lg:inline")}>·</span>
+                                        <span className={cn("hidden min-w-0 items-center gap-1 truncate", isContactPanelOpen ? "min-[1700px]:inline-flex" : "lg:inline-flex")}><Users className="h-3 w-3 shrink-0" />{chat.teamName}</span>
+                                    </>
+                                )}
+                            </span>
+                        </div>
+                    </button>
+                    <h2 className="sr-only">
+                        {chat.contact?.name || chat.protocol || 'Sem nome'}
                             <Dialog open={isChatDetailsOpen} onOpenChange={setIsChatDetailsOpen}>
                                 <DialogContent
                                     className="sm:max-w-md"
@@ -2246,41 +2252,21 @@ export default function ChatPanel({
                                     </div>
                                 </DialogContent>
                             </Dialog>
-                        </h2>
-                        <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-slate-500 dark:text-zinc-500">
-                            <span className="flex shrink-0 items-center gap-1">
-                                {headerPlatformIcon}
-                                <span>{headerPlatformLabel}</span>
-                            </span>
-                            {headerContactValue && <span aria-hidden="true">•</span>}
-                            <span className="min-w-0 truncate text-slate-600 dark:text-zinc-400">{headerContactValue}</span>
-                        </p>
-                    </div>
-                    <div className="hidden h-9 w-px shrink-0 bg-slate-200 xl:block dark:bg-white/10" />
-                    <div className="hidden min-w-[118px] items-center gap-2 xl:flex">
-                        <Users className="h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" />
-                        <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-slate-800 dark:text-zinc-200">{chat.teamName || 'Sem equipe'}</p>
-                            <p className="text-[10px] text-slate-400 dark:text-zinc-500">Equipe</p>
-                        </div>
-                    </div>
-                    <div className="hidden h-9 w-px shrink-0 bg-slate-200 2xl:block dark:bg-white/10" />
-                    <div className="hidden min-w-[132px] items-center gap-2 2xl:flex">
-                        <Clock className="h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" />
-                        <div>
-                            <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Atendimento</p>
-                            <p className="text-[10px] text-slate-400 dark:text-zinc-500">{headerServiceStartedTime ? `desde ${headerServiceStartedTime}` : 'Horário indisponível'}</p>
-                        </div>
-                    </div>
-                    <div className="hidden h-9 w-px shrink-0 bg-slate-200 md:block dark:bg-white/10" />
-                    <div className="hidden min-w-[104px] md:block">
-                        <Badge variant="secondary" className={cn("h-5 whitespace-nowrap border px-2 text-[10px] font-semibold", headerStatusClassName)}>
-                            {headerStatusLabel}
+                    </h2>
+                    <Badge
+                        data-chat-status
+                        variant="secondary"
+                        className={cn("hidden h-[22px] shrink-0 gap-1.5 whitespace-nowrap rounded-full border px-2 text-[11px] font-medium sm:inline-flex", headerStatusClassName)}
+                        title={`Responsável: ${headerAssigneeName}`}
+                    >
+                        <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" aria-hidden="true" />
+                        {headerStatusLabel}
+                    </Badge>
+                    {chat.relatedContactThread && (
+                        <Badge variant="secondary" className="hidden h-[22px] shrink-0 rounded-full border-blue-500/20 bg-blue-500/10 px-2 text-[11px] font-medium text-blue-700 xl:inline-flex dark:text-blue-200">
+                            {chat.relatedChatIds?.length || 1} conversas
                         </Badge>
-                        <p className="mt-0.5 truncate text-[10px] text-slate-400 dark:text-zinc-500" title={`Responsável: ${headerAssigneeName}`}>
-                            {headerAssigneeName}
-                        </p>
-                    </div>
+                    )}
                 </div>
                 <div data-chat-actions className="flex shrink-0 items-center gap-2">
                     {/* Dialogs logic - rendered once */}
@@ -2319,7 +2305,37 @@ export default function ChatPanel({
                         </AlertDialogContent>
                     </AlertDialog>
 
-                    {/* MOBILE MENU */}
+                    {/* MOBILE: transferir e encerrar à mão do polegar; o resto no menu. */}
+                    <div className="flex items-center gap-0.5 md:hidden">
+                        <TransferChatDialog
+                            chat={chat}
+                            currentUser={currentUser}
+                            onTransferSuccess={onActionSuccess}
+                            disabled={chat.status === 'encerrados'}
+                            trigger={
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={chat.status === 'encerrados'}
+                                    aria-label="Transferir conversa"
+                                    className="h-10 w-10 rounded-full text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-white/5"
+                                >
+                                    <ArrowRightLeft className="h-[19px] w-[19px]" />
+                                </Button>
+                            }
+                        />
+                        {isChatOpen && isChatAssignedToMe && (
+                            <Button
+                                type="button"
+                                size="icon"
+                                onClick={() => setIsCloseDialogOpen(true)}
+                                aria-label="Encerrar atendimento"
+                                className="h-9 w-9 rounded-full bg-emerald-600 text-white shadow-[0_1px_2px_rgba(5,150,105,0.35)] hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-emerald-950"
+                            >
+                                <CheckCircle2 className="h-[18px] w-[18px]" />
+                            </Button>
+                        )}
+                    </div>
                     <div className="md:hidden">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -2363,8 +2379,27 @@ export default function ChatPanel({
                         </DropdownMenu>
                     </div>
 
-                    {/* Desktop action island */}
-                    <div className="hidden items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1 md:flex dark:border-white/10 dark:bg-white/[0.04]">
+                    {/* Desktop actions: assignee, transfer, close (primary), context toggle, more. */}
+                    <div className="hidden items-center gap-1.5 md:flex">
+                        <TooltipProvider delayDuration={300}>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span className={cn("hidden h-8 max-w-[180px] items-center gap-2 rounded-lg px-2 text-[12.5px] text-slate-600 dark:text-zinc-300", isContactPanelOpen ? "min-[1700px]:inline-flex" : "xl:inline-flex")}>
+                                        <Avatar className="h-5 w-5">
+                                            <AvatarImage fallbackOnBlank src={chat.agent?.avatar || chat.agent?.avatar_url || chat.assignedSystemAgent?.avatar_url || undefined} alt="" />
+                                            <AvatarFallback className="bg-slate-200 text-[9px] font-semibold text-slate-600 dark:bg-white/10 dark:text-zinc-300">
+                                                {chat.assignedSystemAgent && !chat.agent ? <Bot className="h-3 w-3" /> : headerAssigneeName.trim().charAt(0).toUpperCase()}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <span className="truncate font-medium">{headerAssigneeName}</span>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    Responsável{headerServiceStartedTime ? ` · desde ${headerServiceStartedTime}` : ''}
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                        <div className={cn("hidden h-5 w-px bg-slate-200 dark:bg-white/10", isContactPanelOpen ? "min-[1700px]:block" : "xl:block")} aria-hidden="true" />
                         <TransferChatDialog
                             chat={chat}
                             currentUser={currentUser}
@@ -2372,68 +2407,85 @@ export default function ChatPanel({
                             disabled={chat.status === 'encerrados'}
                             trigger={
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     disabled={chat.status === 'encerrados'}
                                     aria-label="Transferir conversa"
-                                    className="h-8 gap-2 rounded-lg px-2 text-slate-600 shadow-none hover:bg-white hover:text-slate-950 hover:shadow-sm min-[1400px]:px-2.5 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
+                                    className="h-8 gap-1.5 rounded-lg border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:bg-white/[0.07] dark:hover:text-white"
                                     title="Transferir conversa"
                                 >
-                                    <ArrowRightLeft className="h-4 w-4" />
-                                    <span className="hidden min-[1400px]:inline">Transferir</span>
+                                    <ArrowRightLeft className="h-3.5 w-3.5" />
+                                    <span className={cn("hidden", isContactPanelOpen ? "min-[1600px]:inline" : "lg:inline")}>Transferir</span>
                                 </Button>
                             }
                         />
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={onToggleContactPanel}
-                            className="h-8 gap-2 rounded-lg px-2 text-slate-600 shadow-none hover:bg-white hover:text-slate-950 hover:shadow-sm min-[1400px]:px-2.5 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
-                            aria-label="Ver contexto do contato"
-                            title="Ver contexto do contato"
-                        >
-                            <PanelRightOpen className="h-4 w-4" />
-                            <span className="hidden min-[1400px]:inline">Contexto</span>
-                        </Button>
-                        {/* Secondary actions stay consolidated at every desktop width. */}
-                        <div>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button ref={desktopMoreActionsRef} aria-label="Mais ações da conversa" title="Mais ações" variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-500 hover:bg-white hover:text-slate-900 hover:shadow-sm dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white">
-                                        <MoreVertical className="h-5 w-5" />
+                        {isChatOpen && isChatAssignedToMe && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => setIsCloseDialogOpen(true)}
+                                className="h-8 gap-1.5 rounded-lg bg-emerald-600 px-3 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(5,150,105,0.35),inset_0_1px_0_rgba(255,255,255,0.15)] hover:bg-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
+                                title="Encerrar atendimento"
+                            >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Encerrar
+                            </Button>
+                        )}
+                        <TooltipProvider delayDuration={300}>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={onToggleContactPanel}
+                                        aria-pressed={isContactPanelOpen}
+                                        className={cn(
+                                            "h-8 w-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white",
+                                            isContactPanelOpen && "bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                                        )}
+                                        aria-label="Ver contexto do contato"
+                                    >
+                                        {isContactPanelOpen ? <PanelRightClose className="h-[18px] w-[18px]" /> : <PanelRightOpen className="h-[18px] w-[18px]" />}
                                     </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-64 bg-popover border-border">
-                                    <DropdownMenuLabel className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Conversa</DropdownMenuLabel>
-                                    <DropdownMenuItem onSelect={() => {
-                                        chatDetailsReturnFocusRef.current = desktopMoreActionsRef.current;
-                                        setIsChatDetailsOpen(true);
-                                    }}>
-                                        <Info className="mr-2 h-4 w-4" />
-                                        <span>Detalhes técnicos</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={handleExportChat}>
-                                        <FileText className="mr-2 h-4 w-4" />
-                                        <span>Salvar conversa</span>
-                                    </DropdownMenuItem>
-                                    {/* Ações de IA vivem no menu "IA" do campo de mensagem. */}
-                                    {isChatOpen && isChatAssignedToMe && (
-                                        <>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem
-                                                onClick={() => setIsCloseDialogOpen(true)}
-                                                className="text-red-500 focus:text-red-500 focus:bg-red-500/10"
-                                            >
-                                                <XCircle className="mr-2 h-4 w-4" />
-                                                <span>Encerrar Atendimento</span>
-                                            </DropdownMenuItem>
-                                        </>
-                                    )}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-
+                                </TooltipTrigger>
+                                <TooltipContent>{isContactPanelOpen ? 'Ocultar contexto' : 'Contexto do contato'}</TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button ref={desktopMoreActionsRef} aria-label="Mais ações da conversa" title="Mais ações" variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white">
+                                    <MoreVertical className="h-[18px] w-[18px]" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-60 bg-popover border-border">
+                                <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">Conversa</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => {
+                                    chatDetailsReturnFocusRef.current = desktopMoreActionsRef.current;
+                                    setIsChatDetailsOpen(true);
+                                }}>
+                                    <Info className="mr-2 h-4 w-4" />
+                                    <span>Detalhes técnicos</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleExportChat}>
+                                    <FileText className="mr-2 h-4 w-4" />
+                                    <span>Salvar conversa</span>
+                                </DropdownMenuItem>
+                                {/* Ações de IA vivem no menu "IA" do campo de mensagem. */}
+                                {isChatOpen && isChatAssignedToMe && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onClick={() => setIsCloseDialogOpen(true)}
+                                            className="text-red-500 focus:text-red-500 focus:bg-red-500/10"
+                                        >
+                                            <XCircle className="mr-2 h-4 w-4" />
+                                            <span>Encerrar Atendimento</span>
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
 
                 </div>
@@ -2445,7 +2497,7 @@ export default function ChatPanel({
 
             <div
                 ref={messageTimelineRef}
-                className="chat-timeline relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F8F9FB] dark:bg-black/25"
+                className="chat-timeline-surface chat-timeline relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F8F9FB] dark:bg-black/25"
             >
                 {isLoadingInitialMessages ? (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -2539,7 +2591,7 @@ export default function ChatPanel({
 
             {
                 isChatOpen ? (
-                    <footer className="z-20 shrink-0 bg-[#F8F9FB] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-[padding] md:p-[clamp(12px,1.8vh,18px)] md:px-[clamp(16px,2.5vw,40px)] md:pb-[calc(clamp(12px,1.8vh,18px)+env(safe-area-inset-bottom))] dark:bg-black/25">
+                    <footer className="chat-timeline-surface z-20 shrink-0 bg-[#F8F9FB] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-[padding] md:p-[clamp(12px,1.8vh,18px)] md:px-[clamp(16px,2.5vw,40px)] md:pb-[calc(clamp(12px,1.8vh,18px)+env(safe-area-inset-bottom))] dark:bg-black/25">
                         {/* AI Card:
                             1) In Copilot mode: shows the full draft lifecycle (idle bar, thinking card, suggestion card with actions).
                             2) In Autonomous Agent mode: shows the thinking card while the AI is preparing a response. */}

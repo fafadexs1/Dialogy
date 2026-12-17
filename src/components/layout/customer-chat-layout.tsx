@@ -1901,6 +1901,7 @@ export default function CustomerChatLayout({
             resetKeys={[selectedChatId, enrichedSelectedChat?.updatedAt]}
           >
             <ChatPanel
+              isContactPanelOpen={isContactPanelOpen}
               chat={enrichedSelectedChat}
               currentUser={initialUser}
               onActionSuccess={handleDataMutation}

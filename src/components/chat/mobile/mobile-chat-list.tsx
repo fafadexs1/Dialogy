@@ -1,28 +1,26 @@
 'use client';
 
-import React, { useState, useMemo, useRef, useCallback } from 'react';
-import { Search, X, Loader2, Bot, Users, MessageSquare, CheckCircle2 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import React, { useState, useMemo } from 'react';
+import { Search, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InboxThemePicker } from '../inbox-design';
 import { MobileChatCard } from './mobile-chat-card';
 import { useInboxStore } from '@/hooks/use-inbox-store';
-import { isChatInInboxQueueScope, type InboxTabId } from '@/lib/inbox-pagination';
+import { isChatInInboxQueueScope } from '@/lib/inbox-pagination';
 import { isChatVisibleForOwnership } from '@/lib/inbox-ownership';
-import type { Chat, User } from '@/lib/types';
 import type { MobileInboxTab, MobileChatListProps } from '@/types/mobile-chat';
 import { cn } from '@/lib/utils';
 
 interface TabConfig {
   id: MobileInboxTab;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
 }
 
 const TABS: TabConfig[] = [
-  { id: 'robo', label: 'Robô', icon: Bot },
-  { id: 'gerais', label: 'Fila', icon: Users },
-  { id: 'atendimentos', label: 'Atendendo', icon: MessageSquare },
-  { id: 'encerrados', label: 'Encerrados', icon: CheckCircle2 },
+  { id: 'atendimentos', label: 'Atendendo' },
+  { id: 'gerais', label: 'Fila' },
+  { id: 'robo', label: 'Robô' },
+  { id: 'encerrados', label: 'Encerrados' },
 ];
 
 export function MobileChatList({
@@ -98,105 +96,106 @@ export function MobileChatList({
       )}
     >
       {/* Top Header & Search Area */}
-      <header className="safe-area-top shrink-0 border-b border-border/80 bg-background/95 px-4 pt-3 pb-2.5 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-3 mb-2.5">
+      <header className="safe-area-top shrink-0 px-4 pt-3">
+        <div className="flex items-center justify-between gap-2 py-3">
           <h1 className="text-xl font-bold tracking-tight text-foreground">Conversas</h1>
 
-          {/* Ownership Toggle (Meus vs Todos) */}
-          <div className="flex items-center rounded-xl bg-muted/70 p-0.5 text-xs font-medium border border-border/60">
+          <div role="group" aria-label="Mostrar conversas" className="flex items-center p-0.5">
             <button
               type="button"
+              aria-pressed={ownershipFilter === 'mine'}
               onClick={() => onOwnershipFilterChange('mine')}
               className={cn(
-                'rounded-lg px-2.5 py-1 transition-all text-xs font-medium',
+                'h-7 px-3 text-xs font-semibold',
                 ownershipFilter === 'mine'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              Meus
+              Minhas
             </button>
             <button
               type="button"
+              aria-pressed={ownershipFilter === 'everyone'}
               onClick={() => onOwnershipFilterChange('everyone')}
               className={cn(
-                'rounded-lg px-2.5 py-1 transition-all text-xs font-medium',
+                'h-7 px-3 text-xs font-semibold',
                 ownershipFilter === 'everyone'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              Todos
+              Todas
             </button>
           </div>
         </div>
 
         {/* Search Input */}
-        <div className="relative flex items-center">
-          <Search className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <Input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar por nome, telefone..."
-            className="h-10 pl-9 pr-9 rounded-xl bg-muted/50 border-border/70 text-sm placeholder:text-muted-foreground/70 focus-visible:bg-background"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 text-muted-foreground hover:text-foreground"
-              aria-label="Limpar busca"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : null}
+        <div className="pb-3">
+          <label className="flex h-10 items-center gap-2 px-3">
+            <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Buscar conversas"
+              placeholder="Buscar conversas"
+              className="flex-1 outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+                aria-label="Limpar busca"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </label>
+          <InboxThemePicker />
         </div>
+
+        <nav
+          aria-label="Filas de atendimento"
+          className="-mx-4 flex items-center overflow-x-auto border-b border-border/60 px-1.5 no-scrollbar"
+        >
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            const count = inboxCounts?.[tab.id] ?? 0;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={isActive ? 'true' : undefined}
+                className={cn(
+                  'relative flex h-11 flex-auto items-center justify-center gap-1 px-1.5 text-[13px] whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs',
+                  isActive ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'
+                )}
+              >
+                <span>{tab.label}</span>
+                {count > 0 && tab.id !== 'encerrados' && (
+                  <span
+                    className={cn(
+                      'flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold',
+                      isActive
+                        ? 'bg-primary text-primary-foreground'
+                        : tab.id === 'gerais' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-muted text-muted-foreground'
+                    )}
+                  >
+                    {count > 99 ? '99+' : count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      {/* Horizontal Queue Tabs */}
-      <nav
-        aria-label="Filas de atendimento"
-        className="flex items-center gap-1.5 overflow-x-auto px-3 py-2 border-b border-border/60 bg-muted/20 shrink-0 no-scrollbar"
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          const count = inboxCounts?.[tab.id] ?? 0;
-          const Icon = tab.icon;
-
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all select-none active:scale-95',
-                isActive
-                  ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
-                  : 'bg-background text-muted-foreground hover:bg-muted/80 hover:text-foreground border border-border/60'
-              )}
-            >
-              <Icon className={cn('h-3.5 w-3.5', isActive ? 'text-primary-foreground' : 'text-muted-foreground')} />
-              <span>{tab.label}</span>
-              {count > 0 ? (
-                <span
-                  className={cn(
-                    'flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold',
-                    isActive
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-muted-foreground/15 text-muted-foreground'
-                  )}
-                >
-                  {count > 99 ? '99+' : count}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
-
       {/* Chat Cards List */}
-      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-border/30">
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
         {filteredChats.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground h-64">
             <p className="text-sm font-medium">Nenhuma conversa encontrada.</p>

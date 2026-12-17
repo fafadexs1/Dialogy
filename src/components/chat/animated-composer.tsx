@@ -12,6 +12,7 @@ import {
     Command,
     X,
     StickyNote,
+    Reply,
     Signature,
     Globe,
     Users,
@@ -610,24 +611,65 @@ export function AnimatedComposer({
                     />
                 )}
 
+                {/* Modo da mensagem: resposta ao cliente ou nota interna da equipe */}
+                {!isVoiceActive && (
+                    <div className="flex items-center gap-1 px-2 pt-1.5 sm:pt-2" role="tablist" aria-label="Tipo de mensagem">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={!isInternalNote}
+                            aria-label={isInternalNote ? 'Sair da nota interna' : 'Responder ao cliente'}
+                            onClick={() => setIsInternalNote(false)}
+                            disabled={isAiTyping}
+                            className={cn(
+                                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-50",
+                                !isInternalNote
+                                    ? "bg-slate-100 text-slate-900 dark:bg-white/[0.08] dark:text-white"
+                                    : "text-amber-800/70 hover:bg-amber-100/70 hover:text-amber-900 dark:text-amber-200/60 dark:hover:bg-amber-400/10 dark:hover:text-amber-100"
+                            )}
+                        >
+                            <Reply className="h-3.5 w-3.5" />
+                            Responder
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={isInternalNote}
+                            aria-label="Nota interna"
+                            onClick={() => {
+                                setIsInternalNote(true);
+                                setSkipUserSignature(false);
+                            }}
+                            disabled={isAiTyping}
+                            className={cn(
+                                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 disabled:opacity-50",
+                                isInternalNote
+                                    ? "bg-amber-200/70 text-amber-900 dark:bg-amber-400/20 dark:text-amber-100"
+                                    : "text-slate-500 hover:bg-amber-50 hover:text-amber-700 dark:text-zinc-400 dark:hover:bg-amber-400/10 dark:hover:text-amber-200"
+                            )}
+                        >
+                            <StickyNote className="h-3.5 w-3.5" />
+                            Nota interna
+                        </button>
+                        <AnimatePresence initial={false}>
+                            {isInternalNote && (
+                                <motion.span
+                                    initial={{ opacity: 0, x: -4 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -4 }}
+                                    transition={{ duration: 0.16 }}
+                                    className="ml-1 hidden items-center gap-1 truncate text-[11.5px] text-amber-700 sm:inline-flex dark:text-amber-300/80"
+                                >
+                                    <Lock className="h-3 w-3 shrink-0" />
+                                    Visível apenas para a equipe
+                                </motion.span>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                )}
+
                 {/* Active Mode Banners */}
-                <div className="space-y-1.5 px-3 pt-2.5">
-                    {isInternalNote && (
-                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-medium">
-                            <div className="flex items-center gap-2">
-                                <StickyNote className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                                <span>Nota interna · visível somente para sua equipe</span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsInternalNote(false)}
-                                className="p-0.5 rounded hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 transition-colors"
-                                aria-label="Sair da nota interna"
-                            >
-                                <X className="w-3.5 h-3.5" />
-                            </button>
-                        </div>
-                    )}
+                <div className="space-y-1.5 px-3 pt-1.5 empty:hidden">
 
                     {skipUserSignature && (
                         <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-700 dark:text-violet-400 text-xs font-medium">
@@ -730,7 +772,7 @@ export function AnimatedComposer({
                 </AnimatePresence>
 
                 {/* Textarea Input Area */}
-                <div className={cn("relative min-w-0 px-4 pt-3 pb-1", isVoiceActive && "hidden")}>
+                <div className={cn("relative min-w-0 px-3.5 pt-1.5 pb-1", isVoiceActive && "hidden")}>
                     {/* AI typing animated indicator overlay */}
                     {showAiTypingOverlay && (
                         <div className="absolute inset-0 z-10 px-4 pt-3 pb-2 pointer-events-none select-none">
@@ -762,9 +804,9 @@ export function AnimatedComposer({
                         }
                         disabled={isAiTyping}
                         className={cn(
-                            "w-full px-1 py-1 text-[14px] leading-relaxed resize-none",
+                            "w-full px-1 py-1 text-[16px] md:text-[14px] leading-relaxed resize-none",
                             "bg-transparent border-none outline-none focus:outline-none focus:ring-0",
-                            "placeholder:text-muted-foreground/45 scrollbar-thin",
+                            "placeholder:text-muted-foreground scrollbar-thin",
                             isInternalNote ? "text-amber-950 dark:text-amber-200" : "text-foreground",
                             showAiTypingOverlay && "opacity-0"
                         )}
@@ -777,9 +819,9 @@ export function AnimatedComposer({
                 </div>
 
                 {/* Bottom Toolbar */}
-                <div className="px-3 py-2.5 border-t border-border/50 dark:border-white/[0.06] flex items-center justify-between gap-3">
+                <div className="px-2 pb-2 pt-1 flex items-center justify-between gap-3">
                     {/* Left Action Buttons */}
-                    <div className={cn("flex min-w-0 items-center gap-1 flex-wrap sm:flex-nowrap", isVoiceActive && "hidden")}>
+                    <div className={cn("no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto sm:gap-1", isVoiceActive && "hidden")}>
                         <input
                             type="file"
                             ref={fileInputRef}
@@ -807,7 +849,7 @@ export function AnimatedComposer({
                                 className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2 text-primary hover:bg-primary/10 transition-colors"
                                 title="Enviar catálogo de produtos" aria-label="Enviar catálogo de produtos">
                                 <ShoppingBag className="w-4 h-4" />
-                                <span className="text-xs font-medium">Catálogo</span>
+                                <span className="hidden text-xs font-medium xl:inline">Catálogo</span>
                             </motion.button>
                         )}
 
@@ -844,44 +886,6 @@ export function AnimatedComposer({
                                 <EmojiPicker onEmojiClick={handleEmojiSelect} theme={emojiPickerTheme as any} />
                             </PopoverContent>
                         </Popover>
-
-                        {/* Expandable Nota Interna Toggle */}
-                        <motion.button
-                            type="button"
-                            layout
-                            onClick={() => {
-                                const next = !isInternalNote;
-                                setIsInternalNote(next);
-                                if (next) setSkipUserSignature(false);
-                            }}
-                            whileTap={{ scale: 0.95 }}
-                            disabled={isAiTyping}
-                            className={cn(
-                                "flex items-center gap-1.5 rounded-xl transition-all duration-200 relative group overflow-hidden select-none",
-                                isInternalNote
-                                    ? "px-2.5 py-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 shadow-sm"
-                                    : "p-2 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10 dark:hover:bg-amber-500/10"
-                            )}
-                            title={isInternalNote ? "Desativar nota interna" : "Ativar nota interna"}
-                            aria-label={isInternalNote ? "Desativar nota interna" : "Ativar nota interna"}
-                            aria-pressed={isInternalNote}
-                        >
-                            <StickyNote className={cn("w-4 h-4 shrink-0 transition-colors", isInternalNote && "text-amber-600 dark:text-amber-400")} />
-                            <AnimatePresence initial={false}>
-                                {isInternalNote && (
-                                    <motion.span
-                                        initial={{ width: 0, opacity: 0 }}
-                                        animate={{ width: "auto", opacity: 1 }}
-                                        exit={{ width: 0, opacity: 0 }}
-                                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                                        className="text-xs font-semibold whitespace-nowrap overflow-hidden flex items-center gap-1"
-                                    >
-                                        <span>Nota interna</span>
-                                        <X className="w-3 h-3 opacity-60 hover:opacity-100 shrink-0 ml-0.5" />
-                                    </motion.span>
-                                )}
-                            </AnimatePresence>
-                        </motion.button>
 
                         {/* Expandable Sem Assinatura Toggle */}
                         <motion.button
@@ -963,20 +967,22 @@ export function AnimatedComposer({
                                 whileTap={{ scale: 0.96 }}
                                 disabled={isAiTyping || isSubmitting}
                                 className={cn(
-                                    "px-4 py-2 rounded-xl text-xs md:text-sm font-semibold transition-all select-none",
-                                    "flex items-center gap-2",
-                                    // High contrast styling matching AnimatedAIChat
-                                    "bg-primary text-primary-foreground shadow-lg shadow-primary/20",
-                                    "dark:bg-white dark:text-[#0A0A0B] dark:shadow-white/10 hover:opacity-95"
+                                    "flex h-8 select-none items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors",
+                                    isInternalNote
+                                        ? "bg-amber-500 text-white shadow-[0_1px_2px_rgba(217,119,6,0.35)] hover:bg-amber-600 dark:bg-amber-400 dark:text-amber-950 dark:hover:bg-amber-300"
+                                        : "bg-blue-600 text-white shadow-[0_1px_2px_rgba(37,99,235,0.35),inset_0_1px_0_rgba(255,255,255,0.15)] hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
                                 )}
                                 aria-label="Enviar mensagem"
                             >
                                 {isSubmitting ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : isInternalNote ? (
+                                    <StickyNote className="h-3.5 w-3.5" />
                                 ) : (
-                                    <Send className="w-4 h-4" />
+                                    <Send className="h-3.5 w-3.5" />
                                 )}
-                                <span>Enviar</span>
+                                <span>{isInternalNote ? 'Salvar nota' : 'Enviar'}</span>
+                                <kbd className="ml-0.5 hidden rounded bg-white/20 px-1 font-sans text-[10px] font-medium leading-4 lg:inline">↵</kbd>
                             </motion.button>
                         )}
                     </div>
@@ -985,7 +991,7 @@ export function AnimatedComposer({
 
 
             {/* Helper Hint Line */}
-            <div className="flex justify-between items-center px-1 text-[11px] text-muted-foreground/70">
+            <div className={cn("flex justify-between items-center px-1 text-[11px] text-muted-foreground", !isDraggingFiles && !isVoiceActive && !mediaFiles.length && !recentCommand && "max-sm:hidden")}>
                 <span>
                     {isDraggingFiles
                         ? 'Solte os arquivos para anexar'

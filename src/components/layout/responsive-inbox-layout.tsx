@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { InitialChatsPayload } from '@/actions/chats';
 import type { User } from '@/lib/types';
 import InboxLoadingShell from './inbox-loading-shell';
+import { InboxDesign } from '@/components/chat/inbox-design';
+import '@/components/chat/dialogy-inbox.css';
 
 const CustomerChatLayout = dynamic(() => import('./customer-chat-layout'), {
   ssr: false,
@@ -51,10 +53,12 @@ export default function ResponsiveInboxLayout({
     preserveClientState,
   };
   return (
-    <div className="flex h-full w-full">
-      {layout === 'mobile'
-        ? <MobileChatLayout {...sharedProps} />
-        : <CustomerChatLayout {...sharedProps} />}
-    </div>
+    <InboxDesign key={initialUser.id} userId={initialUser.id}>
+      <div className="flex h-full w-full">
+        {layout === 'mobile'
+          ? <MobileChatLayout {...sharedProps} />
+          : <CustomerChatLayout {...sharedProps} />}
+      </div>
+    </InboxDesign>
   );
 }
