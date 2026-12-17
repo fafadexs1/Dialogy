@@ -367,7 +367,7 @@ function questionLooksLikeCollectionRequest(question: string): boolean {
   );
 }
 
-function questionReferencesCollectionField(question: string, field: string): boolean {
+export function questionReferencesCollectionField(question: string, field: string): boolean {
   if (!questionLooksLikeCollectionRequest(question)) return false;
   const normalizedQuestion = normalizeCollectionText(question);
   const normalizedField = normalizeCollectionText(field, true);

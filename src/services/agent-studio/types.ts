@@ -380,6 +380,41 @@ export const AGENT_SERVICE_TYPE_LABELS: Record<AgentServiceType, string> = {
  * are versioned with every publication and each company decides for its own agents. Defaults keep the previous behaviour,
  * except the promise guard, which only observes and records.
  */
+export type StudioPolicyCondition =
+  | {
+      field: string;
+      op: '<=' | '<' | '>=' | '>' | '==' | '!=' | 'in' | 'not_in' | 'exists' | 'not_exists';
+      value?: unknown;
+    }
+  | { all: StudioPolicyCondition[] }
+  | { any: StudioPolicyCondition[] };
+
+export const StudioPolicyConditionSchema: z.ZodType<StudioPolicyCondition> = z.lazy(() =>
+  z.union([
+    z.object({
+      field: z.string().trim().min(1).max(120),
+      op: z.enum(['<=', '<', '>=', '>', '==', '!=', 'in', 'not_in', 'exists', 'not_exists']),
+      value: z.unknown().optional(),
+    }),
+    z.object({ all: z.array(StudioPolicyConditionSchema).min(1).max(20) }),
+    z.object({ any: z.array(StudioPolicyConditionSchema).min(1).max(20) }),
+  ])
+);
+export const StudioPolicyRuleSchema = z.object({
+  id: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(500).optional(),
+  toolNames: z.array(z.string().trim().min(1).max(160)).min(1).max(30),
+  condition: StudioPolicyConditionSchema,
+  effect: z.enum(['deny', 'require_confirmation', 'allow']),
+  priority: z.number().int().min(0).max(1000).optional(),
+  customerExplanation: z.string().trim().max(800).optional(),
+  alternativeGuidance: z.string().trim().max(800).optional(),
+  allowCloseAfterExplanation: z.boolean().optional(),
+});
+
+export type StudioPolicyRule = z.infer<typeof StudioPolicyRuleSchema>;
+
 export const StudioAutomationSchema = z.object({
   /** Close the chat only when the customer confirms they are done (never as a side effect of resolving requests). */
   closeOnCustomerConfirmation: z.boolean().default(false),
@@ -398,6 +433,11 @@ export const StudioAutomationSchema = z.object({
     followupMessage: z.string().max(500).default(''),
     closeMessage: z.string().max(500).default(''),
   }).default({}),
+  /** Give the chat back to the team queue, without closing it, when the customer stops answering the AI. */
+  returnToQueue: z.object({
+    enabled: z.boolean().default(false),
+    afterMinutes: z.number().int().min(5).max(1440).default(60),
+  }).optional(),
   /** What happens to a chat this agent handed to a team that has nobody available. */
   queue: z.object({
     enabled: z.boolean().default(false),
@@ -464,6 +504,8 @@ export const AgentStudioDocumentSchema = z.object({
     confirmResolutionQuestion: z.string().default('Conseguiu resolver tudo o que precisava?'),
     successClosingMessage: z.string().default('Perfeito! Agradecemos o seu contato. Tenha um ótimo dia!'),
     handoffTeam: z.string().default('Suporte'),
+    handoffMode: z.enum(['team', 'ai', 'human']).optional(),
+    transferTeamIds: z.array(z.string()).max(100).optional(),
     handoffMessage: z.string().default('Vou transferir seu atendimento para um de nossos especialistas.'),
     maxRetriesBeforeHandoff: z.number().int().min(1).max(5).default(3),
     /** How autonomously the agent closes, hands over and follows up. Edited by the workspace in the Studio, never by the server. */
@@ -487,6 +529,7 @@ export const AgentStudioDocumentSchema = z.object({
     maxToolCallsPerSession: z.number().int().min(1).max(50).optional(),
     excludedTopics: z.array(z.string().trim().min(1).max(300)).max(30).optional(),
     prohibitedDataLabels: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+    businessRules: z.array(StudioPolicyRuleSchema).max(30).optional(),
   }),
   updatedAt: z.string(),
 });

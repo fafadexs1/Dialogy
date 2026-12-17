@@ -8,6 +8,7 @@ import type { User } from '@/lib/types';
 import InboxLoadingShell from './inbox-loading-shell';
 import { InboxDesign } from '@/components/chat/inbox-design';
 import '@/components/chat/dialogy-inbox.css';
+import '@/components/chat/inbox-dialogs.css';
 
 const CustomerChatLayout = dynamic(() => import('./customer-chat-layout'), {
   ssr: false,

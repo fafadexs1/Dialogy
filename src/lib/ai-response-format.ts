@@ -373,3 +373,209 @@ export function splitIntoMessageBlocks(formattedResponse: string): string[] {
 
   return blocks.filter(Boolean);
 }
+
+const STANDALONE_PIX_CODE_PATTERN = /^000201(?:[^\r\n]*?6304[0-9A-Za-z]{4}|\S{8,})$/i;
+const STANDALONE_BOLETO_CODE_PATTERN = /^\d[\d.\s-]{13,80}\d$/;
+const INLINE_PIX_CODE_PATTERN =
+  /(?:`{1,3}|\*{1,2}|"|')?(000201(?:[^\r\n`*"]*?6304[0-9A-Za-z]{4}\b|\S{8,}))(?:`{1,3}|\*{1,2}|"|')?/i;
+const INLINE_BOLETO_CODE_PATTERN =
+  /(?:`{1,3}|\*{1,2}|"|')?\b(\d{5}[.\s]?\d{5}\s+\d{5}[.\s]?\d{6}\s+\d{5}[.\s]?\d{6}\s+\d\s+\d{14}|\d{11}[-\s.]?\d(?:\s+\d{11}[-\s.]?\d){3}|\d{44,48})\b(?:`{1,3}|\*{1,2}|"|')?/;
+const LABELED_BOLETO_LINE_PATTERN =
+  /^(\s*(?:[-•·▪▸*]|\d+[.)])?\s*\*?(?:linha\s+digit[aá]vel|c[oó]digo\s+de\s+barras)(?:\s+do\s+boleto)?\*?\s*:?\*?\s*)(?:`{1,3}|\*{1,2}|"|')?(\d[\d.\s-]{13,80}\d)(?:`{1,3}|\*{1,2}|"|')?(.*)$/i;
+
+function unwrapSymmetricCodeWrapper(value: string): string {
+  let current = value.trim();
+  for (let i = 0; i < 3; i += 1) {
+    const match = current.match(/^(`{1,3}|\*{1,2}|_|"|')([\s\S]+)\1$/);
+    if (!match) break;
+    current = match[2].trim();
+  }
+  return current;
+}
+
+export function isStandaloneCopyablePaymentBlock(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return false;
+
+  const unwrapped = unwrapSymmetricCodeWrapper(trimmed);
+  if (!unwrapped || /[\r\n]/.test(unwrapped)) return false;
+
+  if (STANDALONE_PIX_CODE_PATTERN.test(unwrapped)) {
+    return true;
+  }
+
+  if (STANDALONE_BOLETO_CODE_PATTERN.test(unwrapped)) {
+    const digitCount = unwrapped.replace(/\D/g, '').length;
+    return digitCount >= 15 && digitCount <= 56;
+  }
+
+  return false;
+}
+
+function normalizeExtractedPaymentCode(rawCode: string): string {
+  const unwrapped = unwrapSymmetricCodeWrapper(rawCode);
+  if (/^000201/i.test(unwrapped) && !/6304[0-9A-Za-z]{4}$/i.test(unwrapped)) {
+    return unwrapped.replace(/[.,;]+$/, '');
+  }
+  return unwrapped;
+}
+
+/** CRC16-CCITT (0xFFFF), the checksum every EMV PIX payload ends with ("6304" + 4 hex digits). */
+export function emvCrc16(payload: string): string {
+  let crc = 0xffff;
+  for (let i = 0; i < payload.length; i += 1) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+/**
+ * Finds a PIX Copia e Cola inside a line by its checksum, so codes whose merchant name has spaces
+ * or whose txid is "***" (common in bank-issued cobv codes) are extracted whole instead of being
+ * cut at the first space.
+ */
+function findChecksummedPixInLine(line: string): { start: number; end: number } | null {
+  const startPattern = /000201/g;
+  let startMatch: RegExpExecArray | null;
+  while ((startMatch = startPattern.exec(line)) !== null) {
+    const start = startMatch.index;
+    const crcPattern = /6304([0-9A-Fa-f]{4})/g;
+    crcPattern.lastIndex = start;
+    let crcMatch: RegExpExecArray | null;
+    while ((crcMatch = crcPattern.exec(line)) !== null) {
+      const payload = line.slice(start, crcMatch.index + 4);
+      if (/[\r\n`"]/.test(payload)) break;
+      if (emvCrc16(payload) === crcMatch[1].toUpperCase()) {
+        return { start, end: crcMatch.index + 8 };
+      }
+      crcPattern.lastIndex = crcMatch.index + 1;
+    }
+  }
+  return null;
+}
+
+function findNextInlinePaymentMatch(line: string): {
+  before: string;
+  code: string;
+  after: string;
+} | null {
+  const checksummed = findChecksummedPixInLine(line);
+  if (checksummed) {
+    const boletoBefore = INLINE_BOLETO_CODE_PATTERN.exec(line.slice(0, checksummed.start));
+    if (!boletoBefore) {
+      const strip = (value: string) => value.replace(/(?:`{1,3}|\*{1,2}|"|')$/, '');
+      return {
+        before: strip(line.slice(0, checksummed.start).trimEnd()).trim(),
+        code: line.slice(checksummed.start, checksummed.end),
+        after: line.slice(checksummed.end).replace(/^(?:`{1,3}|\*{1,2}|"|')/, '').replace(/^[.,;:\s—–-]+/, '').trim(),
+      };
+    }
+  }
+
+  const labeledMatch = line.match(LABELED_BOLETO_LINE_PATTERN);
+  if (labeledMatch) {
+    const candidate = normalizeExtractedPaymentCode(labeledMatch[2]);
+    if (isStandaloneCopyablePaymentBlock(candidate)) {
+      return {
+        before: labeledMatch[1].trim(),
+        code: candidate,
+        after: labeledMatch[3].replace(/^[.,;:\s-]+/, '').trim(),
+      };
+    }
+  }
+
+  const pixMatch = INLINE_PIX_CODE_PATTERN.exec(line);
+  const boletoMatch = INLINE_BOLETO_CODE_PATTERN.exec(line);
+
+  const chosen =
+    pixMatch && boletoMatch
+      ? (pixMatch.index <= boletoMatch.index ? pixMatch : boletoMatch)
+      : (pixMatch || boletoMatch);
+
+  if (!chosen || chosen.index === undefined) return null;
+
+  const candidate = normalizeExtractedPaymentCode(chosen[1]);
+  if (!isStandaloneCopyablePaymentBlock(candidate)) return null;
+
+  const before = line.slice(0, chosen.index).trim();
+  const after = line.slice(chosen.index + chosen[0].length).replace(/^[.,;:\s-]+/, '').trim();
+  return { before, code: candidate, after };
+}
+
+/**
+ * Splits any copyable payment codes (PIX Copia e Cola or boleto digitable line / barcode)
+ * into standalone blocks containing only the raw code, keeping labels and surrounding
+ * text in separate blocks so the customer can copy the payment bubble directly.
+ */
+export function splitCopyablePaymentBlocks(text: string): string[] {
+  const normalized = text.replace(/\r\n?/g, '\n').trim();
+  if (!normalized) return [];
+  if (isStandaloneCopyablePaymentBlock(normalized)) {
+    return [normalizeExtractedPaymentCode(normalized)];
+  }
+
+  const lines = normalized.split('\n');
+  const blocks: string[] = [];
+  let currentTextLines: string[] = [];
+
+  const flushTextBlock = () => {
+    const joined = currentTextLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    currentTextLines = [];
+    if (joined) {
+      blocks.push(joined);
+    }
+  };
+
+  for (const rawLine of lines) {
+    const trimmedLine = rawLine.trim();
+    if (!trimmedLine) {
+      if (currentTextLines.length > 0 && currentTextLines[currentTextLines.length - 1] !== '') {
+        currentTextLines.push('');
+      }
+      continue;
+    }
+
+    const bulletStripped = trimmedLine.replace(/^(?:[-•·▪▸]|\d+[.)])\s+/, '');
+    if (isStandaloneCopyablePaymentBlock(trimmedLine)) {
+      flushTextBlock();
+      blocks.push(normalizeExtractedPaymentCode(trimmedLine));
+      continue;
+    }
+    if (bulletStripped !== trimmedLine && isStandaloneCopyablePaymentBlock(bulletStripped)) {
+      flushTextBlock();
+      blocks.push(normalizeExtractedPaymentCode(bulletStripped));
+      continue;
+    }
+
+    let remaining = rawLine;
+    let matchedInline = false;
+    while (remaining) {
+      const match = findNextInlinePaymentMatch(remaining);
+      if (!match) break;
+      matchedInline = true;
+
+      const meaningfulBefore = match.before.replace(/^(?:[-•·▪▸]|\d+[.)])$/, '').trim();
+      if (meaningfulBefore) {
+        currentTextLines.push(meaningfulBefore);
+      }
+      flushTextBlock();
+      blocks.push(match.code);
+      remaining = match.after;
+    }
+
+    if (!matchedInline) {
+      currentTextLines.push(rawLine);
+    } else if (remaining) {
+      currentTextLines.push(remaining);
+    }
+  }
+
+  flushTextBlock();
+  if (!blocks.some((block) => isStandaloneCopyablePaymentBlock(block))) {
+    return [text];
+  }
+  return blocks.length > 0 ? blocks : [normalized];
+}

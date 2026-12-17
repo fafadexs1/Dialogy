@@ -2,8 +2,8 @@
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRightLeft, CheckCheck, SquarePen, PlusCircle, File, Video, Mic, Image as ImageIcon, Users, Loader2, Filter, MessageSquare, MapPin, RefreshCw, Megaphone, Check, UserCheck, PencilLine, User as UserIcon, ChevronsUpDown, AlertTriangle, ListTodo, CheckCircle2, Bot, Brain, MessageSquareQuote, Search, Send, CircleCheck, LayoutTemplate, MessageCircle, Hash, X, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRightLeft, CheckCheck, SquarePen, PlusCircle, File, Video, Mic, Image as ImageIcon, Users, Loader2, Filter, MessageSquare, MapPin, Megaphone, Check, UserCheck, PencilLine, User as UserIcon, ChevronsUpDown, AlertTriangle, ListTodo, CheckCircle2, Bot, MessageSquareQuote, Search, MessageCircle, X, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn, formatMessageTime } from '@/lib/utils';
 import { badgeColorStyle } from '@/lib/color-contrast';
@@ -16,7 +16,7 @@ import { AgentProfileSheet } from '@/components/team/agent-profile-sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { type Chat, type OnlineAgent, type User, type Message, EvolutionInstance, type TelegramBotInstance, type Team, type AutopilotConfig } from '@/lib/types';
+import { type Chat, type OnlineAgent, type User, type Message, type Team, type AutopilotConfig } from '@/lib/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePresence } from '@/hooks/use-online-status';
 import { FaWhatsapp, FaInstagram, FaFacebookMessenger, FaTelegram } from 'react-icons/fa6';
@@ -28,8 +28,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogClose
+  DialogTrigger
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -44,12 +43,9 @@ import {
 import { Label } from '../ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../ui/select';
 import { Textarea } from '../ui/textarea';
-import { startNewConversation } from '@/actions/messages';
 import { closeMultipleChatsAction, toggleMultipleChatsAutopilotAction } from '@/actions/chats';
 import { guardedAssignChat, guardedCloseChat } from '@/actions/chat-guards';
 import { toast } from '@/hooks/use-toast';
-import { getEvolutionApiInstances } from '@/actions/evolution-api';
-import { getTelegramInstances } from '@/actions/telegram';
 import { buildChatProtocol } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
@@ -60,479 +56,18 @@ import { getChatPlatformLabel, resolveChatPlatform } from '@/lib/chat-platform';
 import { isMarketingMessage, matchesChatTeamFilter, matchesInboxMarketingFilter } from './chat-list-visibility';
 import { isChatVisibleForOwnership, isOwnershipScopedChat } from '@/lib/inbox-ownership';
 import { formatInboxCount, getInboxPaginationScope, hasMoreChatsInScope, isChatInInboxQueueScope, isInboxAssignmentFilterTab, resolveInboxStatusFilterForTab, scopeInboxListFilters, type InboxListFilters } from '@/lib/inbox-pagination';
-import { sanitizeNationalPhoneInput } from '@/lib/phone-input';
 
 import { SearchDetailsDialog } from './search-details-dialog';
 import { QuickTagPopover } from './quick-tag-popover';
 import { InboxSearchInput } from './inbox-search-input';
 import { InboxThemePicker } from './inbox-design';
+import { NewConversationDialog } from './new-conversation-dialog';
+import { InboxTriageDialog } from './inbox-triage-dialog';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePremiumWheelScroller } from '@/hooks/use-premium-wheel-scroller';
 
 const MAX_VISIBLE_ONLINE_AGENTS = 5;
 const PRIORITY_REEVALUATION_INTERVAL_MS = 60_000;
-
-// --- Start New Conversation Dialog ---
-function NewConversationDialog({ workspaceId, onActionSuccess, trigger }: { workspaceId: string, onActionSuccess: () => void, trigger?: React.ReactNode }) {
-  const dialogAnimationId = React.useId();
-  const [isOpen, setIsOpen] = useState(false);
-  const [instances, setInstances] = useState<Array<
-    Omit<EvolutionInstance, 'status' | 'qrCode'> |
-    Omit<TelegramBotInstance, 'status'>
-  >>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [countryCode, setCountryCode] = useState('55');
-  const [templateSearch, setTemplateSearch] = useState('');
-  const [freeMessage, setFreeMessage] = useState('');
-
-  const [selectedInstanceName, setSelectedInstanceName] = useState('');
-  const [templates, setTemplates] = useState<any[]>([]);
-  const [selectedTemplateName, setSelectedTemplateName] = useState('');
-  const [templateVariables, setTemplateVariables] = useState<Record<string, string>>({});
-  const [loadingTemplates, setLoadingTemplates] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
-
-  // Helper to find selected instance object
-  const selectedInstance = useMemo(() => instances.find(i => i.instance_name === selectedInstanceName), [instances, selectedInstanceName]);
-  const isCloud = selectedInstance?.type === 'wa_cloud';
-  const isTelegram = selectedInstance?.type === 'telegram';
-
-  // Helper to find selected template object
-  const selectedTemplate = useMemo(() => templates.find(t => t.name === selectedTemplateName), [templates, selectedTemplateName]);
-
-  // Parse variables from template body
-  const variableKeys = useMemo(() => {
-    if (!selectedTemplate) return [];
-    const bodyComponent = selectedTemplate.components.find((c: any) => c.type === 'BODY');
-    if (!bodyComponent || !bodyComponent.text) return [];
-
-    // Match {{1}}, {{2}}, etc.
-    const matches = bodyComponent.text.match(/\{\{\d+\}\}/g);
-    if (!matches) return [];
-
-    // Extract numbers and sort unique
-    const uniqueNumbers = Array.from(new Set(matches.map((m: string) => parseInt(m.replace(/\{|\}/g, ''), 10)))) as number[];
-    return uniqueNumbers.sort((a, b) => a - b).map(n => n.toString());
-  }, [selectedTemplate]);
-
-  const normalizedPhoneNumber = useMemo(
-    () => isTelegram ? phoneNumber.trim() : `${countryCode}${phoneNumber.replace(/\D/g, '')}`,
-    [countryCode, isTelegram, phoneNumber]
-  );
-  const isRecipientValid = isTelegram
-    ? normalizedPhoneNumber.length >= 3
-    : normalizedPhoneNumber.length >= 10 && normalizedPhoneNumber.length <= 15;
-  const filteredTemplates = useMemo(() => {
-    const query = templateSearch.trim().toLocaleLowerCase('pt-BR');
-    if (!query) return templates;
-    return templates.filter((template: any) => {
-      const body = template.components?.find((component: any) => component.type === 'BODY')?.text || '';
-      return `${template.name || ''} ${body}`.toLocaleLowerCase('pt-BR').includes(query);
-    });
-  }, [templateSearch, templates]);
-  const selectedTemplateBody = useMemo(
-    () => selectedTemplate?.components?.find((component: any) => component.type === 'BODY')?.text || '',
-    [selectedTemplate]
-  );
-  const renderedTemplatePreview = useMemo(() => {
-    let preview = selectedTemplateBody;
-    variableKeys.forEach((key) => {
-      preview = preview.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), templateVariables[key]?.trim() || `{{${key}}}`);
-    });
-    return preview;
-  }, [selectedTemplateBody, templateVariables, variableKeys]);
-  const areTemplateVariablesComplete = variableKeys.every(key => Boolean(templateVariables[key]?.trim()));
-  const canSubmit = Boolean(selectedInstanceName)
-    && isRecipientValid
-    && (isCloud ? Boolean(selectedTemplate && areTemplateVariablesComplete) : Boolean(freeMessage.trim()));
-
-  useEffect(() => {
-    if (isOpen && workspaceId) {
-      setIsLoading(true);
-      Promise.all([
-        getEvolutionApiInstances(workspaceId),
-        getTelegramInstances(workspaceId),
-      ])
-        .then(([whatsappRes, telegramRes]) => {
-          if (whatsappRes.error) {
-            toast({ title: 'Erro ao carregar instâncias', description: whatsappRes.error, variant: 'destructive' });
-            setInstances([]);
-            return;
-          }
-          if (telegramRes.error) {
-            toast({ title: 'Erro ao carregar bots', description: telegramRes.error, variant: 'destructive' });
-            setInstances([]);
-            return;
-          }
-          setInstances([...(whatsappRes.instances || []), ...(telegramRes.instances || [])]);
-        })
-        .catch((error) => {
-          console.error('[CHAT_LIST] Falha ao buscar instâncias', error);
-          toast({ title: 'Erro ao carregar instâncias', description: 'Não foi possível buscar as instâncias de mensageria.', variant: 'destructive' });
-          setInstances([]);
-        })
-        .finally(() => setIsLoading(false));
-    }
-  }, [isOpen, workspaceId]);
-
-  // Fetch templates when Cloud instance is selected
-  useEffect(() => {
-    if (isCloud && selectedInstanceName) {
-      setLoadingTemplates(true);
-      // We need to import findWhatsappTemplates. Assuming it's available or need to add import.
-      import('@/actions/evolution-api').then(({ findWhatsappTemplates }) => {
-        findWhatsappTemplates(selectedInstanceName)
-          .then(res => {
-            if (res.templates) {
-              setTemplates(res.templates.filter((t: any) => t.status === 'APPROVED'));
-            } else {
-              setTemplates([]);
-            }
-          })
-          .catch(err => {
-            console.error('Failed to fetch templates', err);
-            setTemplates([]);
-          })
-          .finally(() => setLoadingTemplates(false));
-      });
-    } else {
-      setTemplates([]);
-      setSelectedTemplateName('');
-      setTemplateVariables({});
-    }
-  }, [isCloud, selectedInstanceName]);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!canSubmit) {
-      toast({
-        title: 'Revise os dados da conversa',
-        description: !selectedInstanceName
-          ? 'Selecione uma instância de envio.'
-          : !isRecipientValid
-            ? 'Informe um destinatário válido.'
-            : !isCloud && !freeMessage.trim()
-              ? 'Escreva a primeira mensagem do atendimento.'
-              : 'Selecione um template e preencha suas variáveis.',
-        variant: 'destructive'
-      });
-      return;
-    }
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    const message = formData.get('message') as string;
-
-    let templatePayload = undefined;
-
-    if (isCloud && selectedTemplate) {
-      // Construct template payload
-      // We only support BODY variables for now as per requirement "user fills {{1}}"
-      const parameters = variableKeys.map(key => ({
-        type: 'text',
-        text: templateVariables[key] || ''
-      }));
-
-      // Render the template body with substituted variables
-      const bodyText = selectedTemplate.components.find((c: any) => c.type === 'BODY')?.text || '';
-      let renderedContent = bodyText;
-      variableKeys.forEach((key) => {
-        const value = templateVariables[key] || '';
-        renderedContent = renderedContent.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value);
-      });
-
-      templatePayload = {
-        name: selectedTemplate.name,
-        language: selectedTemplate.language,
-        components: [
-          {
-            type: 'body',
-            parameters
-          }
-        ],
-        renderedContent: renderedContent || `[Template: ${selectedTemplate.name}]`
-      };
-    }
-
-    const result = await startNewConversation({
-      workspaceId,
-      instanceName: selectedInstanceName,
-      phoneNumber: normalizedPhoneNumber,
-      message: templatePayload ? `[Template: ${selectedTemplate.name}]` : message, // Fallback message for UI if needed
-      tabId: null,
-      template: templatePayload
-    });
-
-    if (result.success) {
-      toast({ title: 'Mensagem Enviada!', description: 'A conversa foi iniciada e aparecerá na sua lista.' });
-      setIsOpen(false);
-      onActionSuccess();
-      setPhoneNumber('');
-      setTemplateVariables({});
-      setSelectedTemplateName('');
-      setTemplateSearch('');
-      setFreeMessage('');
-      // Keep instance selected
-    } else {
-      toast({ title: 'Erro ao Enviar', description: result.error, variant: 'destructive' });
-    }
-    setIsSubmitting(false);
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={(open) => {
-      setIsOpen(open);
-      if (!open) {
-        setTemplateSearch('');
-      }
-    }}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button variant="ghost" size="icon">
-            <PlusCircle className="h-5 w-5" />
-          </Button>
-        )}
-      </DialogTrigger>
-      <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-24px)] max-w-[1120px] flex-col gap-0 overflow-hidden rounded-[22px] border-slate-200 bg-white p-0 text-slate-950 shadow-[0_32px_90px_-35px_rgba(15,23,42,0.65)] sm:max-w-[1120px] dark:border-white/10 dark:bg-[#09090b] dark:text-white">
-        <DialogHeader className="shrink-0 border-b border-slate-200 px-6 py-5 pr-14 text-left dark:border-white/10">
-          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">Nova conversa</DialogTitle>
-          <DialogDescription className="text-sm text-slate-500 dark:text-zinc-400">
-            Escolha o destino e prepare a primeira mensagem do atendimento.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[300px_minmax(0,1fr)] lg:overflow-hidden">
-            <section className="border-b border-slate-200 bg-slate-50/60 p-5 lg:overflow-y-auto lg:border-b-0 lg:border-r dark:border-white/10 dark:bg-white/[0.025]">
-              <div className="mb-5 flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                  <Hash className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold">Destino</h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-500">Canal e destinatário</p>
-                </div>
-              </div>
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="instanceName" className="text-xs font-semibold text-slate-600 dark:text-zinc-300">Instância</Label>
-                  <Select name="instanceName" required value={selectedInstanceName} onValueChange={(value) => {
-                    setSelectedInstanceName(value);
-                    setSelectedTemplateName('');
-                    setTemplateVariables({});
-                    setTemplateSearch('');
-                  }}>
-                    <SelectTrigger id="instanceName" className="h-auto min-h-14 rounded-xl border-slate-200 bg-white px-3 text-left shadow-sm transition-all duration-200 focus:ring-2 focus:ring-blue-500/25 dark:border-white/10 dark:bg-white/[0.04]">
-                      <SelectValue placeholder={isLoading ? 'Carregando instâncias...' : 'Selecione uma instância'} />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-200 dark:border-white/10">
-                      {isLoading ? (
-                        <div className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</div>
-                      ) : instances.length === 0 ? (
-                        <div className="p-4 text-center text-sm text-muted-foreground">Nenhuma instância disponível.</div>
-                      ) : instances.map((instance) => (
-                        <SelectItem key={instance.id} value={instance.instance_name} className="rounded-lg py-2.5 focus:bg-blue-50 dark:focus:bg-blue-500/10">
-                          <span className="flex items-center gap-2">
-                            {instance.type === 'telegram' ? <FaTelegram className="h-4 w-4 text-sky-500" /> : <FaWhatsapp className="h-4 w-4 text-emerald-500" />}
-                            <span>{instance.display_name}</span>
-                            {instance.type === 'wa_cloud' && <span className="text-[10px] text-blue-600 dark:text-blue-300">Cloud API</span>}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <AnimatePresence initial={false}>
-                    {selectedInstance && (
-                      <motion.div initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="flex items-center gap-2 px-1 text-[11px] text-slate-500 dark:text-zinc-500">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        <span>{isTelegram ? 'Telegram' : isCloud ? 'WhatsApp Cloud API' : 'WhatsApp conectado'}</span>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phoneNumber" className="text-xs font-semibold text-slate-600 dark:text-zinc-300">{isTelegram ? 'Chat ID' : 'Número'}</Label>
-                  <div className={cn(
-                    "flex min-h-12 overflow-hidden rounded-xl border bg-white shadow-sm transition-all duration-300 focus-within:ring-2 dark:bg-white/[0.04]",
-                    isRecipientValid ? "border-emerald-400 focus-within:ring-emerald-500/15 dark:border-emerald-500/60" : "border-slate-200 focus-within:border-blue-500 focus-within:ring-blue-500/15 dark:border-white/10"
-                  )}>
-                    {!isTelegram && (
-                      <Select value={countryCode} onValueChange={(value) => {
-                        setCountryCode(value);
-                        setPhoneNumber(current => sanitizeNationalPhoneInput(current, value));
-                      }}>
-                        <SelectTrigger aria-label="Código do país" className="h-12 w-[92px] shrink-0 rounded-none border-0 border-r border-slate-200 bg-slate-50 px-2 shadow-none focus:ring-0 dark:border-white/10 dark:bg-white/[0.04]"><SelectValue /></SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                          <SelectItem value="55">BR +55</SelectItem>
-                          <SelectItem value="1">US +1</SelectItem>
-                          <SelectItem value="351">PT +351</SelectItem>
-                          <SelectItem value="34">ES +34</SelectItem>
-                          <SelectItem value="52">MX +52</SelectItem>
-                          <SelectItem value="54">AR +54</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <Input
-                      id="phoneNumber"
-                      name="phoneNumber"
-                      inputMode={isTelegram ? 'text' : 'numeric'}
-                      autoComplete="tel"
-                      placeholder={isTelegram ? '123456789' : '11 99999 8888'}
-                      required
-                      value={phoneNumber}
-                      onChange={(event) => setPhoneNumber(isTelegram ? event.target.value : sanitizeNationalPhoneInput(event.target.value, countryCode))}
-                      className="h-12 min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-[14px] font-medium tracking-tight tabular-nums shadow-none focus-visible:ring-0"
-                    />
-                    <AnimatePresence initial={false}>
-                      {isRecipientValid && (
-                        <motion.span initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.65 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.65 }} className="flex w-11 items-center justify-center text-emerald-500" aria-label="Destinatário válido">
-                          <CircleCheck className="h-5 w-5" />
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                  <p className={cn("flex min-h-4 items-center gap-1.5 text-[11px] transition-colors", isRecipientValid ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-zinc-500")}>
-                    {isRecipientValid && <Check className="h-3 w-3" />}
-                    {isTelegram ? isRecipientValid ? 'Chat ID pronto para envio' : 'Use o ID de um chat que já conversou com o bot.' : isRecipientValid ? 'Número válido para WhatsApp' : 'Digite o DDD e o número, sem símbolos.'}
-                  </p>
-                </div>
-                <motion.div layout className={cn(
-                  "rounded-xl border p-3 transition-colors duration-300",
-                  canSubmit ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200" : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400"
-                )}>
-                  <div className="flex items-start gap-2.5">
-                    {canSubmit ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" /> : <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />}
-                    <div>
-                      <p className="text-xs font-semibold">{canSubmit ? 'Tudo pronto para enviar' : 'Prepare o destino'}</p>
-                      <p className="mt-1 text-[11px] leading-relaxed opacity-75">{selectedInstanceName ? `${isTelegram ? 'Telegram' : 'WhatsApp'}${isRecipientValid ? ` • ${normalizedPhoneNumber}` : ''}` : 'Selecione uma instância para continuar.'}</p>
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            </section>
-
-            <section className="min-w-0 p-5 lg:overflow-y-auto lg:p-6">
-              <div className="mx-auto mb-5 grid w-full max-w-sm grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.05]" aria-label="Tipo de mensagem">
-                <div className={cn("flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-semibold transition-all duration-300", !isCloud ? "bg-white text-blue-700 shadow-sm dark:bg-white/10 dark:text-blue-300" : "text-slate-400 dark:text-zinc-500")}><MessageSquare className="h-4 w-4" /> Mensagem livre</div>
-                <div className={cn("flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-semibold transition-all duration-300", isCloud ? "bg-white text-blue-700 shadow-sm dark:bg-white/10 dark:text-blue-300" : "text-slate-400 dark:text-zinc-500")}><LayoutTemplate className="h-4 w-4" /> Template</div>
-              </div>
-              <AnimatePresence mode="wait" initial={false}>
-                {isCloud ? (
-                  <motion.div key="template-workspace" initial={prefersReducedMotion ? false : { opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: prefersReducedMotion ? 0 : 0.24 }} className="grid min-w-0 gap-6 xl:grid-cols-[minmax(250px,0.9fr)_minmax(310px,1.1fr)]">
-                    <div className="min-w-0 space-y-3 xl:border-r xl:border-slate-200 xl:pr-6 dark:xl:border-white/10">
-                      <div><h3 className="text-sm font-semibold">Templates aprovados</h3><p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-500">Escolha a mensagem inicial.</p></div>
-                      <div className="relative">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                        <Input value={templateSearch} onChange={(event) => setTemplateSearch(event.target.value)} placeholder="Buscar por nome" aria-label="Buscar template aprovado" className="h-10 rounded-xl border-slate-200 bg-white pl-9 shadow-none dark:border-white/10 dark:bg-white/[0.03]" />
-                      </div>
-                      <div className="max-h-[min(58dvh,560px)] space-y-2 overflow-y-auto pr-1 scrollbar-thin">
-                        {loadingTemplates ? (
-                          <div className="flex min-h-36 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando templates...</div>
-                        ) : filteredTemplates.length === 0 ? (
-                          <div className="flex min-h-36 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 text-center dark:border-white/10">
-                            <LayoutTemplate className="mb-2 h-5 w-5 text-slate-400" /><p className="text-sm font-medium">Nenhum template encontrado</p><p className="mt-1 text-xs text-muted-foreground">Tente outro termo ou confira os templates aprovados.</p>
-                          </div>
-                        ) : filteredTemplates.map((template: any) => {
-                          const templateBody = template.components?.find((component: any) => component.type === 'BODY')?.text || '';
-                          const isSelected = selectedTemplateName === template.name;
-                          return (
-                            <motion.button
-                              layout
-                              type="button"
-                              key={template.name}
-                              aria-pressed={isSelected}
-                              whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                              onClick={() => { setSelectedTemplateName(template.name); setTemplateVariables({}); }}
-                              className={cn(
-                                "group relative w-full overflow-hidden rounded-xl border p-3 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30",
-                                isSelected ? "border-blue-500 bg-blue-50/80 shadow-[0_8px_25px_-18px_rgba(37,99,235,0.8)] dark:border-blue-400/60 dark:bg-blue-500/10" : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.025] dark:hover:border-blue-500/30 dark:hover:bg-white/[0.05]"
-                              )}
-                            >
-                              {isSelected && <motion.span layoutId={`${dialogAnimationId}-selected-template-accent`} className="absolute inset-y-0 left-0 w-1 bg-blue-600 dark:bg-blue-400" />}
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{template.name}</p><p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-zinc-500">{templateBody || 'Template sem prévia de texto.'}</p></div>
-                                <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 text-transparent dark:border-white/15")}><Check className="h-3 w-3" /></span>
-                              </div>
-                              <div className="mt-2 flex items-center gap-1.5">
-                                <Badge variant="secondary" className="h-5 rounded-full border-0 bg-emerald-50 px-2 text-[9px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{template.category || 'Utilidade'}</Badge>
-                                <span className="text-[9px] uppercase tracking-wide text-slate-400">{template.language || 'pt_BR'}</span>
-                              </div>
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    <div className="min-w-0 space-y-5">
-                      <div><h3 className="text-sm font-semibold">Prévia</h3><p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-500">Confira exatamente o que será enviado.</p></div>
-                      <div className="rounded-2xl bg-[#f2eee7] p-4 dark:bg-[#151713]">
-                        <AnimatePresence mode="wait" initial={false}>
-                          {selectedTemplate ? (
-                            <motion.div key={selectedTemplate.name} initial={prefersReducedMotion ? false : { opacity: 0, y: 8, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -5 }} className="ml-auto max-w-[92%] rounded-xl rounded-tr-sm bg-white p-3.5 text-sm leading-relaxed text-slate-800 shadow-sm dark:bg-[#202c33] dark:text-zinc-100">
-                              <p className="whitespace-pre-wrap">{renderedTemplatePreview}</p><p className="mt-2 text-right text-[9px] text-slate-400">prévia</p>
-                            </motion.div>
-                          ) : (
-                            <motion.div key="empty-preview" className="flex min-h-28 flex-col items-center justify-center text-center text-slate-500 dark:text-zinc-500"><MessageSquareQuote className="mb-2 h-5 w-5" /><p className="text-xs">Selecione um template para visualizar a mensagem.</p></motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <AnimatePresence initial={false}>
-                        {selectedTemplate && (
-                          <motion.div initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="space-y-3">
-                            <div className="flex items-center justify-between gap-3">
-                              <div><h3 className="text-sm font-semibold">Variáveis</h3><p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-500">Personalize os campos do template.</p></div>
-                              {variableKeys.length > 0 && <Badge variant="secondary" className="rounded-full text-[10px]">{variableKeys.length} campos</Badge>}
-                            </div>
-                            {variableKeys.length === 0 ? (
-                              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300"><CircleCheck className="h-4 w-4" /> Este template não precisa de personalização.</div>
-                            ) : (
-                              <div className="space-y-3">
-                                {variableKeys.map((key, index) => {
-                                  const value = templateVariables[key] || '';
-                                  return (
-                                    <motion.div key={key} initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: prefersReducedMotion ? 0 : index * 0.04 }} className="space-y-1.5">
-                                      <div className="flex items-center justify-between gap-2"><Label htmlFor={`var-${key}`} className="text-xs font-medium">Variável {`{{${key}}}`}</Label>{value.trim() && <Check className="h-3.5 w-3.5 text-emerald-500" />}</div>
-                                      <Input id={`var-${key}`} value={value} onChange={(event) => setTemplateVariables(previous => ({ ...previous, [key]: event.target.value }))} placeholder={`Valor para {{${key}}}`} required className="h-10 rounded-xl border-slate-200 bg-white shadow-none transition-all focus-visible:ring-blue-500/20 dark:border-white/10 dark:bg-white/[0.03]" />
-                                    </motion.div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.div key="free-message" initial={prefersReducedMotion ? false : { opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: prefersReducedMotion ? 0 : 0.22 }} className="mx-auto max-w-2xl space-y-3">
-                    <div><h3 className="text-sm font-semibold">Mensagem livre</h3><p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-500">Escreva a primeira mensagem do atendimento.</p></div>
-                    <Textarea id="message" name="message" value={freeMessage} onChange={(event) => setFreeMessage(event.target.value)} placeholder="Olá! Gostaria de falar sobre..." required className="min-h-[240px] resize-none rounded-2xl border-slate-200 bg-white p-4 text-sm leading-relaxed shadow-none transition-all focus-visible:ring-blue-500/20 dark:border-white/10 dark:bg-white/[0.03]" />
-                    <p className="text-xs text-slate-500 dark:text-zinc-500">A conversa será criada assim que a mensagem for enviada.</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </section>
-          </div>
-          <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#09090b]">
-            <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500 dark:text-zinc-500">
-              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", canSubmit ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300" : "bg-slate-100 text-slate-400 dark:bg-white/5")}>
-                {canSubmit ? <Check className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />}
-              </span>
-              <span className="truncate">{canSubmit ? `${isTelegram ? 'Telegram' : 'WhatsApp'} • ${normalizedPhoneNumber}${isCloud && selectedTemplate ? ` • ${selectedTemplate.name}` : ''}` : 'Preencha os dados obrigatórios para iniciar a conversa.'}</span>
-            </div>
-            <div className="flex items-center justify-end gap-2">
-              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl px-4 text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white">Cancelar</Button></DialogClose>
-              <motion.div whileTap={prefersReducedMotion || !canSubmit ? undefined : { scale: 0.96 }}>
-                <Button type="submit" disabled={isSubmitting || !canSubmit} className="h-11 rounded-xl bg-blue-600 px-5 text-white shadow-[0_12px_30px_-16px_rgba(37,99,235,0.9)] transition-all duration-200 hover:bg-blue-700 disabled:shadow-none">
-                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Iniciar conversa
-                </Button>
-              </motion.div>
-            </div>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 interface LastMessagePreviewProps {
   message: Message;
@@ -1876,7 +1411,12 @@ export default function ChatList({ chats, selectedChat, setSelectedChat, current
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
       <div data-inbox-list-header className="relative shrink-0 border-b">
         <div className="flex items-center justify-between gap-2 px-3.5">
-          <h2 className="shrink-0 text-slate-900 dark:text-white">Conversas</h2>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h2 className="shrink-0 text-slate-900 dark:text-white">Conversas</h2>
+            {currentUser.activeWorkspaceId && (
+              <InboxTriageDialog key={currentUser.activeWorkspaceId} workspaceId={currentUser.activeWorkspaceId} />
+            )}
+          </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {activeTab === 'atendimentos' && !isForwarding && (
               <div className="flex items-center gap-0.5 rounded-lg p-0.5">

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Phone,
-    Mail,
+    Bot,
     Hash,
     User as UserIcon,
     ArrowRightLeft,
@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { TransferChatDialog, ResumeConversationDialog } from './contact-panel';
 import { cn } from '@/lib/utils';
+import { resolveInboxAssignee } from '@/lib/inbox-assignee';
+import { useInboxStore } from '@/hooks/use-inbox-store';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -38,58 +40,46 @@ export default function MobileContactPanel({
     onTransferSuccess,
     onContactUpdate
 }: MobileContactPanelProps) {
+    const heading = React.useRef<HTMLHeadingElement>(null);
     if (!chat) return null;
 
     const { contact } = chat;
-
-    const copyToClipboard = (text: string, label: string) => {
-        navigator.clipboard.writeText(text);
-        // Toast logic would go here ideally
-    };
 
     return (
         <Sheet open={isOpen} onOpenChange={onClose}>
             <SheetContent
                 side="bottom"
-                className="flex h-[90vh] flex-col gap-0 overflow-hidden rounded-t-[24px] border-t border-slate-200 bg-white p-0 dark:border-white/10 dark:bg-[#050507]"
+                className="inbox-mobile-context flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-t-[24px] p-0"
+                onOpenAutoFocus={event => {
+                    event.preventDefault();
+                    heading.current?.focus();
+                }}
             >
-                {/* Hidden Header for Accessibility */}
-                <SheetHeader className="hidden">
-                    <SheetTitle>Detalhes do Contato</SheetTitle>
-                    <SheetDescription>Informações e ações do contato selecionado</SheetDescription>
+                <SheetHeader className="shrink-0 px-5 pb-3 pt-4 text-left">
+                    <SheetTitle tabIndex={-1} ref={heading} className="text-base font-semibold outline-none">Contexto do contato</SheetTitle>
+                    <SheetDescription className="sr-only">Responsável, ações e dados do contato selecionado</SheetDescription>
                 </SheetHeader>
-
-                {/* Handle Bar */}
-                <div className="w-full h-6 flex items-center justify-center pt-2 shrink-0">
-                    <div className="h-1 w-10 rounded-full bg-border" />
-                </div>
-
-                {/* Hero Section */}
-                <div className="flex flex-col items-center px-6 pb-8 pt-2 shrink-0 relative">
-                    <div className="relative mb-4 group">
-                        <Avatar className="relative h-24 w-24 border-2 border-slate-200 bg-white dark:border-white/10 dark:bg-[#0B0B10]">
+                <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-10">
+                    <div className="mb-4 flex min-w-0 items-center gap-3">
+                        <Avatar className="h-14 w-14 shrink-0">
                             <AvatarImage fallbackOnBlank src={contact.avatar_url || undefined} className="object-cover" />
-                            <AvatarFallback className="bg-slate-100 text-2xl font-light text-slate-600 dark:bg-zinc-900 dark:text-zinc-300">
-                                {contact.name?.substring(0, 2).toUpperCase()}
+                            <AvatarFallback className="text-lg font-semibold">
+                                {contact.name?.substring(0, 2).toUpperCase() || <UserIcon size={20} />}
                             </AvatarFallback>
                         </Avatar>
-                        {chat.status === 'atendimentos' && (
-                            <div className="absolute bottom-1 right-1 h-5 w-5 rounded-full border-2 border-background bg-green-500 shadow-lg" />
-                        )}
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                            <h3 className="text-xl font-semibold leading-tight tracking-tight">
+                                {contact.name || contact.phone || 'Contato desconhecido'}
+                            </h3>
+                            {contact.email && <p className="mt-1 text-sm text-muted-foreground">{contact.email}</p>}
+                        </div>
                     </div>
 
-                    <h2 className="mb-1 text-center text-2xl font-medium tracking-tight text-foreground">
-                        {contact.name || contact.phone || "Contato Desconhecido"}
-                    </h2>
-
-                    {contact.email && (
-                        <p className="mb-4 text-sm font-light tracking-wide text-muted-foreground">
-                            {contact.email}
-                        </p>
+                    {isOpen && (
+                        <MobileAssignee chat={chat} currentUser={currentUser} onRefresh={onContactUpdate} />
                     )}
 
-                    {/* Action Grid */}
-                    <div className="grid grid-cols-2 gap-3 w-full max-w-xs mt-4">
+                    <div className="inbox-contact-actions mb-6 mt-3 flex gap-2">
                         <TransferChatDialog
                             chat={chat}
                             currentUser={currentUser}
@@ -97,10 +87,10 @@ export default function MobileContactPanel({
                             trigger={
                                 <Button
                                     variant="outline"
-                                    className="group flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-background transition-all hover:bg-muted hover:border-border"
+                                    className="h-10 flex-1 gap-2 rounded-xl"
                                 >
-                                    <ArrowRightLeft className="h-5 w-5 text-blue-400 group-hover:scale-110 transition-transform" />
-                                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Transferir</span>
+                                    <ArrowRightLeft size={16} />
+                                    Transferir
                                 </Button>
                             }
                         />
@@ -113,19 +103,16 @@ export default function MobileContactPanel({
                                 trigger={
                                     <Button
                                         variant="outline"
-                                        className="group flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-background transition-all hover:bg-muted hover:border-border"
+                                        className="h-10 flex-1 gap-2 rounded-xl"
                                     >
-                                        <MessageSquarePlus className="h-5 w-5 text-green-400 group-hover:scale-110 transition-transform" />
-                                        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Reabrir</span>
+                                        <MessageSquarePlus size={16} />
+                                        Reabrir
                                     </Button>
                                 }
                             />
                         )}
                     </div>
-                </div>
 
-                {/* Info List - Scrollable */}
-                <div className="flex-1 overflow-y-auto px-6 pb-12">
                     <div className="space-y-6">
                         {/* Tags Section */}
                         {contact.tags && contact.tags.length > 0 && (
@@ -151,7 +138,7 @@ export default function MobileContactPanel({
                         {/* Details List */}
                         <div className="space-y-4">
                             <LabelSection>Detalhes</LabelSection>
-                            <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-inner dark:border-white/10 dark:bg-black/40">
+                            <div className="inbox-contact-details space-y-4 rounded-2xl border p-4">
                                 <InfoItem
                                     icon={<Hash className="h-4 w-4 text-purple-400" />}
                                     label="Protocolo"
@@ -182,7 +169,7 @@ export default function MobileContactPanel({
                         {(chat.metaContactUsername || chat.metaContactExternalId) && (
                             <div className="space-y-4">
                                 <LabelSection>Meta / Integração</LabelSection>
-                                <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-black/40">
+                                <div className="inbox-contact-details space-y-4 rounded-2xl border p-4">
                                     <InfoItem
                                         icon={<ExternalLink className="h-4 w-4 text-blue-400" />}
                                         label="Username"
@@ -203,6 +190,45 @@ export default function MobileContactPanel({
                 </div>
             </SheetContent>
         </Sheet>
+    );
+}
+
+function MobileAssignee({ chat, currentUser, onRefresh }: {
+    chat: Chat;
+    currentUser: User | null;
+    onRefresh: () => void;
+}) {
+    const chats = useInboxStore(state => state.chats);
+    const owner = resolveInboxAssignee(chat, currentUser, chats);
+    const pending = owner && !owner.name ? [chat.id, owner.kind, owner.id].join('/') : null;
+    const lastRefresh = React.useRef<string | null>(null);
+    React.useEffect(() => {
+        if (pending && lastRefresh.current !== pending) onRefresh();
+        lastRefresh.current = pending;
+    }, [pending, onRefresh]);
+
+    const closed = chat.status === 'encerrados';
+    const isAi = owner?.kind === 'ai';
+    const label = closed ? 'Último responsável' : 'Responsável pelo atendimento';
+    const name = owner
+        ? owner.name || (isAi ? 'Agente de IA' : 'Atendente atribuído')
+        : closed ? 'Sem responsável registrado' : 'Aguardando atendimento';
+
+    return (
+        <section className="inbox-assignee" aria-label={label} aria-live="polite">
+            <Avatar key={owner?.id ?? 'queue'} className="h-10 w-10 shrink-0">
+                <AvatarImage src={owner?.avatar || undefined} fallbackOnBlank alt="" className="object-cover" />
+                <AvatarFallback>
+                    {isAi ? <Bot size={20} /> : owner?.name?.[0]?.toUpperCase() || <UserIcon size={19} />}
+                </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="text-base font-semibold leading-snug">{name}</p>
+                {chat.teamName && <p className="text-xs text-muted-foreground">{chat.teamName}</p>}
+            </div>
+            {(isAi || owner?.isSelf) && <span className="inbox-assignee-badge">{isAi ? 'IA' : 'Você'}</span>}
+        </section>
     );
 }
 
@@ -240,8 +266,9 @@ function InfoItem({ icon, label, value, copyable, truncate }: { icon: React.Reac
                 <Button
                     variant="ghost"
                     size="icon"
+                    aria-label={`Copiar ${label}`}
                     onClick={handleCopy}
-                    className="h-8 w-8 text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover:opacity-100"
+                    className="h-8 w-8 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
                 >
                     <Copy className="h-3.5 w-3.5" />
                 </Button>

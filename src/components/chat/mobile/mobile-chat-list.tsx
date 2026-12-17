@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Search, X, Loader2 } from 'lucide-react';
+import { Search, X, Loader2, MessageSquarePlus } from 'lucide-react';
+import { getInboxChatsSnapshotAction } from '@/actions/chats';
+import { InboxTriageDialog } from '../inbox-triage-dialog';
+import { NewConversationDialog } from '../new-conversation-dialog';
 import { Button } from '@/components/ui/button';
 import { InboxThemePicker } from '../inbox-design';
 import { MobileChatCard } from './mobile-chat-card';
@@ -37,6 +40,26 @@ export function MobileChatList({
 }: MobileChatListProps) {
   const [activeTab, setActiveTab] = useState<MobileInboxTab>('atendimentos');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const workspaceId = currentUser?.activeWorkspaceId;
+  const refreshSeq = React.useRef(0);
+  React.useEffect(() => () => { refreshSeq.current++; }, [workspaceId, ownershipFilter]);
+
+  const refreshAfterSend = async () => {
+    if (!workspaceId) return;
+    setActiveTab('atendimentos');
+    setSearchQuery('');
+    const seq = ++refreshSeq.current;
+    try {
+      const data = await getInboxChatsSnapshotAction({ workspaceId, status: 'atendimentos', ownership: ownershipFilter });
+      if (seq !== refreshSeq.current || !data.success) return;
+      const store = useInboxStore.getState();
+      store.upsertChats(data.chats);
+      if (data.counts) store.setInboxCounts(data.counts);
+    } catch (error) {
+      console.error('[MobileChatList] Falha ao atualizar conversas', error);
+    }
+  };
 
   // Live queue counts from global Zustand store
   const inboxCounts = useInboxStore((state) => state.inboxCounts);
@@ -98,9 +121,12 @@ export function MobileChatList({
       {/* Top Header & Search Area */}
       <header className="safe-area-top shrink-0 px-4 pt-3">
         <div className="flex items-center justify-between gap-2 py-3">
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Conversas</h1>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h1 className="text-xl font-bold tracking-tight text-foreground">Conversas</h1>
+            {workspaceId && <InboxTriageDialog key={workspaceId} workspaceId={workspaceId} />}
+          </div>
 
-          <div role="group" aria-label="Mostrar conversas" className="flex items-center p-0.5">
+          <div role="group" aria-label="Mostrar conversas" className="flex shrink-0 items-center p-0.5 max-[360px]:[&>button]:px-2">
             <button
               type="button"
               aria-pressed={ownershipFilter === 'mine'}
@@ -154,6 +180,13 @@ export function MobileChatList({
             )}
           </label>
           <InboxThemePicker />
+          {workspaceId && (
+            <NewConversationDialog
+              workspaceId={workspaceId}
+              trigger={<button type="button" aria-label="Nova conversa" className="inbox-mobile-compose"><MessageSquarePlus size={19} /></button>}
+              onActionSuccess={refreshAfterSend}
+            />
+          )}
         </div>
 
         <nav
